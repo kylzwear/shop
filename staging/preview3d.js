@@ -16,7 +16,7 @@
     color: K.qs('color') || (fromStudio && studio ? studio.color : product ? product.colors[0] : 'black'),
     garment: ['hoodie', 'tshirt'].includes(K.qs('type')) ? K.qs('type') : (fromStudio && studio ? studio.garment || 'hoodie' : product ? product.productType : 'hoodie'),
     source: fromStudio && studio ? 'studio' : product && product.print ? 'product' : 'text',
-    text: 'KYLZ', auto: true, yaw: 0, pitch: 0.05, tYaw: 0, tPitch: 0.05, dist: 5.2, tDist: 5.2, light: 'studio'
+    text: 'KYLZ', auto: false, yaw: 0, pitch: 0.05, tYaw: 0, tPitch: 0.05, dist: 5.2, tDist: 5.2, light: 'studio'
   };
 
   const root = document.getElementById('page');
@@ -67,10 +67,11 @@
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
-  const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.7); scene.add(hemi);
-  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(3, 4, 5); scene.add(key);
-  const rim = new THREE.DirectionalLight(0xdfe4ff, 0.9); rim.position.set(-4, 2, -4); scene.add(rim);
-  const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-4, 0, 3); scene.add(fill);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.75); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffffff, 1.55); key.position.set(3, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xdfe4ff, 1.35); rim.position.set(-4, 2, -4); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-4, 0, 3); scene.add(fill);
+  const rim2 = new THREE.DirectionalLight(0xffffff, 0.6); rim2.position.set(0, 3, -5); scene.add(rim2);
 
   // knit texture for fabric feel
   function knitTexture() {
@@ -80,15 +81,15 @@
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t;
   }
   const knit = knitTexture();
-  const fabricMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.92, metalness: 0, bumpMap: knit, bumpScale: 0.006 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.95, bumpMap: knit, bumpScale: 0.01 });
+  const fabricMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.78, metalness: 0, bumpMap: knit, bumpScale: 0.006 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.82, bumpMap: knit, bumpScale: 0.01 });
   const innerMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, side: THREE.DoubleSide });
 
   const hoodie = new THREE.Group(); scene.add(hoodie);
   // torso: extruded silhouette with soft bevel
   const sh = new THREE.Shape();
-  sh.moveTo(-0.62, -1.0); sh.lineTo(0.62, -1.0); sh.lineTo(0.66, 0.5); sh.quadraticCurveTo(0.68, 0.82, 0.42, 0.9); sh.lineTo(0.2, 0.95);
-  sh.quadraticCurveTo(0, 0.86, -0.2, 0.95); sh.lineTo(-0.42, 0.9); sh.quadraticCurveTo(-0.68, 0.82, -0.66, 0.5); sh.closePath();
+  sh.moveTo(-0.62, -1.0); sh.lineTo(0.62, -1.0); sh.lineTo(0.62, 0.7); sh.quadraticCurveTo(0.62, 0.88, 0.4, 0.92); sh.lineTo(0.2, 0.96);
+  sh.quadraticCurveTo(0, 0.88, -0.2, 0.96); sh.lineTo(-0.4, 0.92); sh.quadraticCurveTo(-0.62, 0.88, -0.62, 0.7); sh.closePath();
   const torsoGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.11, bevelSize: 0.09, bevelSegments: 8, curveSegments: 28 });
   torsoGeo.translate(0, 0, -0.17);
   const FRONT_Z = 0.17 + 0.11;
@@ -100,22 +101,22 @@
   // sleeves
   function sleeve(sign) {
     const g = new THREE.Group();
-    const a = new THREE.Vector3(sign * 0.60, 0.70, 0), b = new THREE.Vector3(sign * 0.80, -0.80, 0.02);
+    const a = new THREE.Vector3(sign * 0.58, 0.56, 0.01), b = new THREE.Vector3(sign * 0.72, -0.32, 0.03);
     const len = a.distanceTo(b);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.165, len, 40, 1, true), fabricMat);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.135, len, 40, 1, true), fabricMat);
     arm.position.copy(a.clone().add(b).multiplyScalar(0.5));
     arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
     g.add(arm);
-    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.235, 32, 24), fabricMat); sj.position.copy(a); sj.scale.set(1, 1, 1.05); g.add(sj);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.158, 0.16, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(arm.quaternion); g.add(cuff);
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(a).normalize().multiplyScalar(0.081))); hole.quaternion.copy(arm.quaternion); hole.rotateX(Math.PI / 2); g.add(hole);
+    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.185, 32, 24), fabricMat); sj.position.copy(a); sj.scale.set(1, 1, 1.05); g.add(sj);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.133, 0.14, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(arm.quaternion); g.add(cuff);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.125, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(a).normalize().multiplyScalar(0.071))); hole.quaternion.copy(arm.quaternion); hole.rotateX(Math.PI / 2); g.add(hole);
     return g;
   }
   hoodie.add(sleeve(1), sleeve(-1));
   // hood (lying on the back) + opening
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.44, 48, 32), fabricMat); hood.scale.set(1, 0.82, 0.62); hood.position.set(0, 0.98, -0.16); hoodie.add(hood);
-  const rimHood = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.075, 18, 48), fabricMat); rimHood.position.set(0, 0.95, 0.1); rimHood.rotation.x = -1.15; rimHood.scale.set(1, 0.72, 1); hoodie.add(rimHood);
-  const neck = new THREE.Mesh(new THREE.CircleGeometry(0.25, 40), innerMat); neck.position.set(0, 0.97, 0.1); neck.rotation.x = -1.15 - Math.PI / 2 + Math.PI; neck.scale.set(1, 0.72, 1); hoodie.add(neck);
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), fabricMat); hood.scale.set(0.84, 0.76, 0.6); hood.position.set(0, 0.92, -0.14); hoodie.add(hood);
+  const rimHood = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.07, 18, 48), fabricMat); rimHood.position.set(0, 0.89, 0.1); rimHood.rotation.x = -1.15; rimHood.scale.set(0.84, 0.7, 1); hoodie.add(rimHood);
+  const neck = new THREE.Mesh(new THREE.CircleGeometry(0.23, 40), innerMat); neck.position.set(0, 0.91, 0.1); neck.rotation.x = -1.15 - Math.PI / 2 + Math.PI; neck.scale.set(0.84, 0.7, 1); hoodie.add(neck);
   // drawstrings
   /* KYLZ blank has no drawstrings */ [].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), trimMat); s.position.set(x, 0.72, FRONT_Z + 0.02); s.rotation.z = x > 0 ? -0.06 : 0.06; hoodie.add(s); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: .6, roughness: .3 })); tip.position.set(x + (x > 0 ? 0.01 : -0.01), 0.53, FRONT_Z + 0.02); hoodie.add(tip); });
   // kangaroo pocket
@@ -195,7 +196,7 @@
     const back = $('[data-back]'); if (back && back.href.includes('custom-studio')) back.href = url('custom-studio.html?color=' + st.color + '&type=' + st.garment);
   }
   function applyLight() {
-    const L3 = { studio: [0.7, 1.4, 0.9, 0xdfe4ff, 1.05], day: [1.0, 1.6, 0.4, 0xffffff, 1.15], night: [0.25, 0.7, 1.4, 0x6a7dff, 0.9] }[st.light];
+    const L3 = { studio: [0.75, 1.55, 1.35, 0xdfe4ff, 1.1], day: [1.0, 1.7, 0.6, 0xffffff, 1.2], night: [0.3, 0.8, 1.5, 0x6a7dff, 0.95] }[st.light];
     hemi.intensity = L3[0]; key.intensity = L3[1]; rim.intensity = L3[2]; rim.color.set(L3[3]); renderer.toneMappingExposure = L3[4];
     $$('[data-light]').forEach((b) => b.classList.toggle('on', b.dataset.light === st.light));
   }
@@ -244,7 +245,7 @@
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
-  resize(); applyGarment(); applyColor(); applyLight(); applyDesign(); setAuto(true);
+  resize(); applyGarment(); applyColor(); applyLight(); applyDesign(); setAuto(false);
   requestAnimationFrame(frame);
   window.KYLZ_3D = { scene, camera, renderer, st, render: () => renderer.render(scene, camera) };
 })();
