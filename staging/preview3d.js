@@ -100,13 +100,13 @@
   // sleeves
   function sleeve(sign) {
     const g = new THREE.Group();
-    const a = new THREE.Vector3(sign * 0.58, 0.66, 0), b = new THREE.Vector3(sign * 0.98, -0.62, 0.02);
+    const a = new THREE.Vector3(sign * 0.60, 0.70, 0), b = new THREE.Vector3(sign * 0.80, -0.80, 0.02);
     const len = a.distanceTo(b);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.16, len, 40, 1, true), fabricMat);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.165, len, 40, 1, true), fabricMat);
     arm.position.copy(a.clone().add(b).multiplyScalar(0.5));
     arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
     g.add(arm);
-    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 24), fabricMat); sj.position.copy(a); sj.scale.set(1, 1, 1.05); g.add(sj);
+    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.235, 32, 24), fabricMat); sj.position.copy(a); sj.scale.set(1, 1, 1.05); g.add(sj);
     const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.158, 0.16, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(arm.quaternion); g.add(cuff);
     const hole = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(a).normalize().multiplyScalar(0.081))); hole.quaternion.copy(arm.quaternion); hole.rotateX(Math.PI / 2); g.add(hole);
     return g;

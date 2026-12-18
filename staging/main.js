@@ -135,17 +135,8 @@
    * hoodieSVG({ color, view: 'front'|'back', print: {type,text}, ink, accent, zip, plain })
    * Returns an SVG string. viewBox 0 0 400 440. Chest print centre ≈ (200, 185).
    */
-  // Photo-based hoodie: assets/hoodie/{front,back}-shade.webp is a shading map of the real KYLZ blank.
-  // Colour is applied with a soft-light blend, so folds, seams and the neck label stay real.
-  const SHADE = (view) => url('' + (view === 'back' ? 'back' : 'front') + '-shade.webp');
-  function photoHoodie(o, id, base) {
-    const back = o.view === 'back';
-    return `<filter id="${id}t" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feFlood flood-color="${base}" result="c"/><feBlend in="SourceGraphic" in2="c" mode="soft-light" result="b"/><feComposite in="b" in2="SourceAlpha" operator="in"/></filter>`
-      + `</defs><image href="${SHADE(back ? 'back' : 'front')}" x="0" y="0" width="400" height="440" filter="url(#${id}t)" preserveAspectRatio="none"/>`;
-  }
   function hoodieSVG(o) {
     o = o || {}; const id = 'h' + (++gid);
-    if (o.garment !== 'tshirt' && !o.legacy) return photoHoodieSVG(o, id);
     const base = o.color && o.color[0] === '#' ? o.color : S.colorById(o.color || 'black').hex;
     const dark = shade(base, -0.28), darker = shade(base, -0.45), light = shade(base, 0.12);
     const ink = o.ink || inkFor(base), accent = o.accent || '#FF5A1F';
@@ -195,32 +186,12 @@
     s += `<path d="${body}" fill="url(#${id}s)"/><path d="${body}" fill="url(#${id}v)"/><path d="${body}" fill="none" stroke="${darker}" stroke-opacity=".5" stroke-width="1.5"/></svg>`;
     return s;
   }
-  function photoHoodieSVG(o, id) {
-    const base = o.color && o.color[0] === '#' ? o.color : S.colorById(o.color || 'black').hex;
-    const prints = o.plain || !o.print ? '' : hoodieSVG(Object.assign({}, o, { legacy: true, printOnly: true, color: base })).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
-    if (o.printOnly) return `<svg viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg">${prints}</svg>`;
-    return `<svg viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg" class="hoodie-svg" role="img" aria-label="hoodie"><defs>${photoHoodie(o, id, base)}${prints}</svg>`;
-  }
   // Raster version for canvases (studio, previews): returns a Promise<dataURL> of the tinted hoodie (800×880)
   const gcache = {};
   function garmentImage(color, view, garment) {
     const hex = color && color[0] === '#' ? color : S.colorById(color || 'black').hex;
     const key = [hex, view, garment].join('|'); if (gcache[key]) return gcache[key];
-    if (garment === 'tshirt') return (gcache[key] = Promise.resolve('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hoodieSVG({ color: hex, view, plain: true, garment }).replace('<svg ', '<svg width="800" height="880" '))));
-    return (gcache[key] = new Promise((resolve) => {
-      const img = new Image();
-      img.onload = () => {
-        try {
-          const c = document.createElement('canvas'); c.width = 800; c.height = 880; const g = c.getContext('2d');
-          g.fillStyle = hex; g.fillRect(0, 0, 800, 880);
-          g.globalCompositeOperation = 'soft-light'; g.drawImage(img, 0, 0, 800, 880);
-          g.globalCompositeOperation = 'destination-in'; g.drawImage(img, 0, 0, 800, 880);
-          resolve(c.toDataURL('image/png'));
-        } catch (e) { resolve(url('' + (view === 'back' ? 'back' : 'front') + '.webp')); } // file:// fallback: original black photo
-      };
-      img.onerror = () => resolve(url('' + (view === 'back' ? 'back' : 'front') + '.webp'));
-      img.src = SHADE(view);
-    }));
+    return (gcache[key] = Promise.resolve('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hoodieSVG({ color: hex, view, plain: true, garment }).replace('<svg ', '<svg width="800" height="880" '))));
   }
   const productArt = (p, color, view) => p.images ? `<img src="${esc(/^(data:|https?:)/.test(p.images[view === 'back' ? 'back' : 'front'] || '') ? p.images[view === 'back' ? 'back' : 'front'] : url(p.images[view === 'back' ? 'back' : 'front'] || p.images.front))}" alt="${esc(tr(p, 'name'))}" loading="lazy" class="photo-img">` : p.image && !view ? `<img src="${esc(p.image)}" alt="${esc(tr(p, 'name'))}" loading="lazy">` : hoodieSVG({ color: color || p.colors[0], print: p.print, zip: p.category === 'zip' && p.productType !== 'tshirt', view, garment: p.productType });
   const itemArt = (it) => {
