@@ -1,0 +1,250 @@
+/* =========================================================================
+   KYLZ WEAR — 3D hoodie preview (Three.js r149, no external model needed)
+   A procedural hoodie is built from simple geometry. To use a real .glb model
+   later, load it with GLTFLoader and apply the same textures to its materials.
+   ========================================================================= */
+(function () {
+  'use strict';
+  const S = window.KYLZ_STORE, D = window.KYLZ_DEMO, K = window.KY;
+  const { L, esc, icon, url, $, $$ } = K;
+  if (document.body.dataset.page !== 'preview3d') return;
+
+  const fromStudio = K.qs('from') === 'studio';
+  const studio = (() => { try { return JSON.parse(S.storage.get('kylz_studio_preview') || 'null'); } catch (e) { return null; } })();
+  const product = K.qs('product') ? S.products.get(K.qs('product')) : null;
+  const st = {
+    color: K.qs('color') || (fromStudio && studio ? studio.color : product ? product.colors[0] : 'black'),
+    garment: ['hoodie', 'tshirt'].includes(K.qs('type')) ? K.qs('type') : (fromStudio && studio ? studio.garment || 'hoodie' : product ? product.productType : 'hoodie'),
+    source: fromStudio && studio ? 'studio' : product && product.print ? 'product' : 'text',
+    text: 'KYLZ', auto: true, yaw: 0, pitch: 0.05, tYaw: 0, tPitch: 0.05, dist: 5.2, tDist: 5.2, light: 'studio'
+  };
+
+  const root = document.getElementById('page');
+  root.innerHTML = `<div class="p3d">
+    <div class="p3d-stage" data-stage><div class="p3d-loading" data-loading>${L('Loading 3D…', 'جارِ تحميل العرض ثلاثي الأبعاد…')}</div>
+      <div class="p3d-hint">${icon('move')} ${L('Drag to rotate · scroll or pinch to zoom', 'اسحب للتدوير · مرّر أو قرّب بإصبعين للتكبير')}</div>
+      <div class="p3d-zoom"><button class="icon-btn" data-zoom="in" aria-label="${L('Zoom in', 'تكبير')}">${icon('zoomIn')}</button><button class="icon-btn" data-zoom="out" aria-label="${L('Zoom out', 'تصغير')}">${icon('zoomOut')}</button></div>
+      <div class="p3d-cam">
+        <button class="btn btn-ghost" data-cam="front">${L('Front', 'أمام')}</button><button class="btn btn-ghost" data-cam="back">${L('Back', 'خلف')}</button>
+        <button class="btn btn-ghost" data-cam="left">${L('Left', 'يسار')}</button><button class="btn btn-ghost" data-cam="right">${L('Right', 'يمين')}</button>
+        <button class="btn btn-ghost" data-cam="top">${L('Above', 'من الأعلى')}</button>
+        <button class="btn btn-ghost" data-auto>${icon('pause')} <span>${L('Auto-rotate', 'تدوير تلقائي')}</span></button>
+        <button class="btn btn-ghost" data-cam="reset">${icon('rotate')}</button>
+      </div></div>
+    <aside class="p3d-side">
+      <div><span class="eyebrow">${L('3D Preview', 'معاينة ثلاثية الأبعاد')}</span><h2 style="margin:6px 0 0;font-size:26px">${fromStudio && studio ? L('Your design in 3D', 'تصميمك بالأبعاد الثلاثة') : product ? esc(K.tr(product, 'name')) : L('See it from every angle', 'شاهده من كل الزوايا')}</h2></div>
+      <div><h4>${L('Product', 'المنتج')}</h4><div class="chips">${D.PRODUCT_TYPES.map((t) => `<button class="chip" data-garment="${t.id}">${L(t.en, t.ar)}</button>`).join('')}</div></div>
+      <div><h4>${L('Colour', 'اللون')}</h4><div class="swatches">${D.COLORS.map((c) => `<button class="sw lg" data-c="${c.id}" style="--c:${c.hex}" aria-label="${esc(L(c.en, c.ar))}" title="${esc(L(c.en, c.ar))}"></button>`).join('')}</div></div>
+      <div><h4>${L('Design on the piece', 'التصميم على القطعة')}</h4>
+        <div class="stack" style="gap:8px">
+          ${studio ? `<label class="check"><input type="radio" name="src" value="studio" ${st.source === 'studio' ? 'checked' : ''}> ${L('My studio design', 'تصميمي من الاستوديو')}</label>` : ''}
+          ${product && product.print ? `<label class="check"><input type="radio" name="src" value="product" ${st.source === 'product' ? 'checked' : ''}> ${L('This product’s print', 'طباعة هذا المنتج')}</label>` : ''}
+          <label class="check"><input type="radio" name="src" value="text" ${st.source === 'text' ? 'checked' : ''}> ${L('Quick text', 'نص سريع')}</label>
+          <input class="input" data-text value="${esc(st.text)}" maxlength="18" aria-label="${L('Text', 'النص')}">
+          <label class="check"><input type="radio" name="src" value="upload"> ${L('Upload an image', 'رفع صورة')}</label>
+          <input type="file" accept="image/*" data-file class="input" style="padding:10px;height:auto">
+          <label class="check"><input type="radio" name="src" value="none"> ${L('Plain (no design)', 'بدون تصميم')}</label>
+        </div></div>
+      ${studio ? `<div><h4>${L('Print files from studio', 'ملفات الطباعة من الاستوديو')}</h4><div class="tex-thumbs"><div style="background-image:url('${studio.front || ''}')">${L('Front', 'أمام')}</div><div style="background-image:url('${studio.back || ''}')">${L('Back', 'خلف')}</div></div></div>` : ''}
+      <div><h4>${L('Lighting', 'الإضاءة')}</h4><div class="chips"><button class="chip on" data-light="studio">${L('Studio', 'استوديو')}</button><button class="chip" data-light="day">${L('Daylight', 'نهار')}</button><button class="chip" data-light="night">${L('Night', 'ليل')}</button></div></div>
+      <div class="stack" style="gap:8px">
+        <button class="btn btn-ghost btn-block" data-shot>${icon('download')} ${L('Save screenshot', 'حفظ لقطة')}</button>
+        <a class="btn btn-primary btn-block" href="${url(fromStudio ? 'custom-studio.html?color=' + st.color : product ? 'product.html?id=' + product.id : 'custom-studio.html?color=' + st.color)}" data-back>${icon(fromStudio ? 'edit' : 'bag')} ${fromStudio ? L('Back to studio', 'العودة للاستوديو') : product ? L('Back to product', 'العودة للمنتج') : L('Design this in the studio', 'صمّمه في الاستوديو')}</a>
+      </div>
+      
+    </aside></div>`;
+
+  const stage = $('[data-stage]');
+  function fail(msg) { $('[data-loading]').innerHTML = `<div class="center" style="max-width:360px">${icon('alert')}<p>${msg}</p><div style="max-width:220px;margin:0 auto">${K.hoodieSVG({ color: st.color, print: { type: 'wordmark', text: st.text } })}</div></div>`; }
+  if (!window.THREE) return fail(L('The 3D library could not be loaded.', 'تعذّر تحميل مكتبة العرض ثلاثي الأبعاد.'));
+  let renderer;
+  try { renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return fail(L('Your browser does not support WebGL 3D. Here is a 2D preview instead.', 'متصفحك لا يدعم WebGL. هذه معاينة ثنائية الأبعاد بدلاً من ذلك.')); }
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  stage.prepend(renderer.domElement);
+  $('[data-loading]').remove();
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.7); scene.add(hemi);
+  const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(3, 4, 5); scene.add(key);
+  const rim = new THREE.DirectionalLight(0xdfe4ff, 0.9); rim.position.set(-4, 2, -4); scene.add(rim);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-4, 0, 3); scene.add(fill);
+
+  // knit texture for fabric feel
+  function knitTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#808080'; g.fillRect(0, 0, 128, 128);
+    for (let y = 0; y < 128; y += 4) for (let x = 0; x < 128; x += 4) { const v = 110 + Math.random() * 40; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 3, 3); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t;
+  }
+  const knit = knitTexture();
+  const fabricMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.92, metalness: 0, bumpMap: knit, bumpScale: 0.006 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.95, bumpMap: knit, bumpScale: 0.01 });
+  const innerMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, side: THREE.DoubleSide });
+
+  const hoodie = new THREE.Group(); scene.add(hoodie);
+  // torso: extruded silhouette with soft bevel
+  const sh = new THREE.Shape();
+  sh.moveTo(-0.62, -1.0); sh.lineTo(0.62, -1.0); sh.lineTo(0.66, 0.5); sh.quadraticCurveTo(0.68, 0.82, 0.42, 0.9); sh.lineTo(0.2, 0.95);
+  sh.quadraticCurveTo(0, 0.86, -0.2, 0.95); sh.lineTo(-0.42, 0.9); sh.quadraticCurveTo(-0.68, 0.82, -0.66, 0.5); sh.closePath();
+  const torsoGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.11, bevelSize: 0.09, bevelSegments: 8, curveSegments: 28 });
+  torsoGeo.translate(0, 0, -0.17);
+  const FRONT_Z = 0.17 + 0.11;
+  hoodie.add(new THREE.Mesh(torsoGeo, fabricMat));
+  // waistband
+  const wb = new THREE.Shape(); wb.moveTo(-0.63, -1.04); wb.lineTo(0.63, -1.04); wb.lineTo(0.63, -0.88); wb.lineTo(-0.63, -0.88); wb.closePath();
+  const wbGeo = new THREE.ExtrudeGeometry(wb, { depth: 0.36, bevelEnabled: true, bevelThickness: 0.11, bevelSize: 0.08, bevelSegments: 6 }); wbGeo.translate(0, 0, -0.18);
+  hoodie.add(new THREE.Mesh(wbGeo, trimMat));
+  // sleeves
+  function sleeve(sign) {
+    const g = new THREE.Group();
+    const a = new THREE.Vector3(sign * 0.58, 0.66, 0), b = new THREE.Vector3(sign * 0.98, -0.62, 0.02);
+    const len = a.distanceTo(b);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.16, len, 40, 1, true), fabricMat);
+    arm.position.copy(a.clone().add(b).multiplyScalar(0.5));
+    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
+    g.add(arm);
+    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.22, 32, 24), fabricMat); sj.position.copy(a); sj.scale.set(1, 1, 1.05); g.add(sj);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.158, 0.16, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(arm.quaternion); g.add(cuff);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.15, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(a).normalize().multiplyScalar(0.081))); hole.quaternion.copy(arm.quaternion); hole.rotateX(Math.PI / 2); g.add(hole);
+    return g;
+  }
+  hoodie.add(sleeve(1), sleeve(-1));
+  // hood (lying on the back) + opening
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.44, 48, 32), fabricMat); hood.scale.set(1, 0.82, 0.62); hood.position.set(0, 0.98, -0.16); hoodie.add(hood);
+  const rimHood = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.075, 18, 48), fabricMat); rimHood.position.set(0, 0.95, 0.1); rimHood.rotation.x = -1.15; rimHood.scale.set(1, 0.72, 1); hoodie.add(rimHood);
+  const neck = new THREE.Mesh(new THREE.CircleGeometry(0.25, 40), innerMat); neck.position.set(0, 0.97, 0.1); neck.rotation.x = -1.15 - Math.PI / 2 + Math.PI; neck.scale.set(1, 0.72, 1); hoodie.add(neck);
+  // drawstrings
+  /* KYLZ blank has no drawstrings */ [].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), trimMat); s.position.set(x, 0.72, FRONT_Z + 0.02); s.rotation.z = x > 0 ? -0.06 : 0.06; hoodie.add(s); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: .6, roughness: .3 })); tip.position.set(x + (x > 0 ? 0.01 : -0.01), 0.53, FRONT_Z + 0.02); hoodie.add(tip); });
+  // kangaroo pocket
+  const pk = new THREE.Shape(); pk.moveTo(-0.36, -0.82); pk.lineTo(0.36, -0.82); pk.lineTo(0.28, -0.4); pk.lineTo(-0.28, -0.4); pk.closePath();
+  const pocket = new THREE.Mesh(new THREE.ExtrudeGeometry(pk, { depth: 0.015, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }), fabricMat); pocket.position.z = FRONT_Z - 0.004; hoodie.add(pocket);
+
+  const hoodieOnly = hoodie.children.slice(1);
+  // T-shirt parts: short sleeves + rib collar
+  const teeOnly = [];
+  [1, -1].forEach((sign) => {
+    const a = new THREE.Vector3(sign * 0.58, 0.68, 0), b = new THREE.Vector3(sign * 0.92, 0.22, 0.01);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.2, a.distanceTo(b), 40, 1, true), fabricMat);
+    arm.position.copy(a.clone().add(b).multiplyScalar(0.5)); arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
+    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.225, 32, 24), fabricMat); sj.position.copy(a);
+    const hem = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 10, 40), trimMat); hem.position.copy(b); hem.quaternion.copy(arm.quaternion); hem.rotateX(Math.PI / 2);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.195, 32), innerMat); hole.position.copy(b); hole.quaternion.copy(arm.quaternion); hole.rotateX(Math.PI / 2);
+    teeOnly.push(arm, sj, hem, hole);
+  });
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.04, 16, 48), trimMat); collar.position.set(0, 0.9, 0.04); collar.rotation.x = -1.25; collar.scale.set(1, 0.8, 1);
+  const collarHole = new THREE.Mesh(new THREE.CircleGeometry(0.2, 40), innerMat); collarHole.position.set(0, 0.905, 0.04); collarHole.rotation.x = -1.25 - Math.PI / 2 + Math.PI; collarHole.scale.set(1, 0.8, 1);
+  teeOnly.push(collar, collarHole);
+  const teeHem = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.58), trimMat); teeHem.position.set(0, -0.99, 0); teeOnly.push(teeHem);
+  teeOnly.forEach((m) => hoodie.add(m));
+  function applyGarment() {
+    const tee = st.garment === 'tshirt';
+    hoodieOnly.forEach((m) => (m.visible = !tee)); teeOnly.forEach((m) => (m.visible = tee));
+    $$('[data-garment]').forEach((b) => b.classList.toggle('on', b.dataset.garment === st.garment));
+  }
+
+  // print decals
+  const printMat = (side) => new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false, opacity: 0, name: side });
+  const frontPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 182 / 150), printMat('front')); frontPrint.position.set(0, 0.2, FRONT_Z + 0.004); hoodie.add(frontPrint);
+  const backPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72 * 250 / 176), printMat('back')); backPrint.position.set(0, 0.06, -FRONT_Z - 0.004); backPrint.rotation.y = Math.PI; hoodie.add(backPrint);
+  // ground shadow
+  const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d'); const grd = sg.createRadialGradient(64, 64, 4, 64, 64, 64); grd.addColorStop(0, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = grd; sg.fillRect(0, 0, 128, 128);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.18; scene.add(shadow);
+  hoodie.position.y = 0.05;
+
+  // ---------- textures ----------
+  const loader = new THREE.TextureLoader();
+  function setPrint(mesh, src) {
+    if (!src) { mesh.material.opacity = 0; mesh.material.map = null; mesh.material.needsUpdate = true; return; }
+    loader.load(src, (t) => { t.encoding = THREE.sRGBEncoding; t.anisotropy = 4; mesh.material.map = t; mesh.material.opacity = 1; mesh.material.needsUpdate = true; });
+  }
+  function textPrint(text, hex) {
+    const c = document.createElement('canvas'); c.width = 600; c.height = 728; const g = c.getContext('2d');
+    const ink = K.inkFor(hex); g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle';
+    let size = 170; g.font = `700 ${size}px "Space Grotesk", "Arial Black", sans-serif`;
+    while (g.measureText(text).width > 540 && size > 40) { size -= 6; g.font = `700 ${size}px "Space Grotesk", "Arial Black", sans-serif`; }
+    g.fillText(text, 300, 300);
+    g.fillStyle = '#FF5A1F'; [0, 1, 2].forEach((i) => { g.beginPath(); g.arc(250 + i * 50, 300 + size * 0.75, 10 - i * 2.5, 0, Math.PI * 2); g.fill(); });
+    return c.toDataURL();
+  }
+  function productPrint(p, hex) {
+    // rasterise only the product's chest print (hoodieSVG printOnly) and crop the print area
+    const svg = K.hoodieSVG({ color: hex, print: p.print, printOnly: true, garment: st.garment }).replace('viewBox="0 0 400 440"', 'viewBox="0 0 400 440" width="1200" height="1320"');
+    return new Promise((res) => {
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = 600; c.height = 728; c.getContext('2d').drawImage(img, 100 * 3, (st.garment === 'tshirt' ? 70 : 85) * 3, 200 * 3, 243 * 3, 0, 0, 600, 728); res(c.toDataURL()); };
+      img.onerror = () => res(null);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  let uploaded = null;
+  async function applyDesign() {
+    const hex = S.colorById(st.color).hex;
+    if (st.source === 'studio' && studio) { setPrint(frontPrint, studio.front); setPrint(backPrint, studio.back); }
+    else if (st.source === 'product' && product) { setPrint(frontPrint, await productPrint(product, hex)); setPrint(backPrint, null); }
+    else if (st.source === 'text') { setPrint(frontPrint, textPrint(st.text || ' ', hex)); setPrint(backPrint, null); }
+    else if (st.source === 'upload' && uploaded) { setPrint(frontPrint, uploaded); setPrint(backPrint, null); }
+    else { setPrint(frontPrint, null); setPrint(backPrint, null); }
+  }
+  function applyColor() {
+    const hex = S.colorById(st.color).hex;
+    fabricMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(K.shade(hex, -0.18)).convertSRGBToLinear();
+    $$('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === st.color));
+    const back = $('[data-back]'); if (back && back.href.includes('custom-studio')) back.href = url('custom-studio.html?color=' + st.color + '&type=' + st.garment);
+  }
+  function applyLight() {
+    const L3 = { studio: [0.7, 1.4, 0.9, 0xdfe4ff, 1.05], day: [1.0, 1.6, 0.4, 0xffffff, 1.15], night: [0.25, 0.7, 1.4, 0x6a7dff, 0.9] }[st.light];
+    hemi.intensity = L3[0]; key.intensity = L3[1]; rim.intensity = L3[2]; rim.color.set(L3[3]); renderer.toneMappingExposure = L3[4];
+    $$('[data-light]').forEach((b) => b.classList.toggle('on', b.dataset.light === st.light));
+  }
+
+  // ---------- controls ----------
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', resize);
+  let drag = null; const pointers = new Map(); let pinch0 = 0;
+  const cnv = renderer.domElement;
+  cnv.addEventListener('pointerdown', (e) => { cnv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY }; setAuto(false); });
+  cnv.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return; pointers.set(e.pointerId, e);
+    if (pointers.size === 2) { const [a, b] = [...pointers.values()]; const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY); if (pinch0) st.tDist = clampDist(st.tDist * pinch0 / d); pinch0 = d; return; }
+    if (!drag) return; st.tYaw += (e.clientX - drag.x) * 0.01; st.tPitch = Math.max(-0.5, Math.min(0.9, st.tPitch + (e.clientY - drag.y) * 0.006)); drag = { x: e.clientX, y: e.clientY };
+  });
+  const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0; if (!pointers.size) drag = null; };
+  cnv.addEventListener('pointerup', up); cnv.addEventListener('pointercancel', up);
+  cnv.addEventListener('wheel', (e) => { e.preventDefault(); st.tDist = clampDist(st.tDist + e.deltaY * 0.004); }, { passive: false });
+  const clampDist = (d) => Math.max(2.4, Math.min(8, d));
+  function setAuto(on) { st.auto = on; const b = $('[data-auto]'); b.innerHTML = `${icon(on ? 'pause' : 'play')} <span>${L('Auto-rotate', 'تدوير تلقائي')}</span>`; b.classList.toggle('on', on); }
+  const nearest = (target) => { const full = Math.PI * 2; let t = target; while (t - st.tYaw > Math.PI) t -= full; while (t - st.tYaw < -Math.PI) t += full; return t; };
+
+  root.addEventListener('click', (e) => {
+    const gm = e.target.closest('[data-garment]'); if (gm) { st.garment = gm.dataset.garment; applyGarment(); applyDesign(); const bk = $('[data-back]'); if (bk && bk.href.includes('custom-studio')) bk.href = url('custom-studio.html?color=' + st.color + '&type=' + st.garment); }
+    const c = e.target.closest('[data-c]'); if (c) { st.color = c.dataset.c; applyColor(); if (st.source === 'text' || st.source === 'product') applyDesign(); }
+    const cam = e.target.closest('[data-cam]'); if (cam) { setAuto(false); const v = cam.dataset.cam; const map = { front: [0, 0.05], back: [Math.PI, 0.05], left: [Math.PI / 2, 0.05], right: [-Math.PI / 2, 0.05], top: [st.tYaw, 0.85], reset: [0, 0.05] }; st.tYaw = v === 'top' ? st.tYaw : nearest(map[v][0]); st.tPitch = map[v][1]; if (v === 'reset') st.tDist = 5.9; }
+    if (e.target.closest('[data-auto]')) setAuto(!st.auto);
+    const z = e.target.closest('[data-zoom]'); if (z) st.tDist = clampDist(st.tDist + (z.dataset.zoom === 'in' ? -0.6 : 0.6));
+    const l = e.target.closest('[data-light]'); if (l) { st.light = l.dataset.light; applyLight(); }
+    if (e.target.closest('[data-shot]')) { renderer.render(scene, camera); const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png'); a.download = 'kylz-3d-preview.png'; a.click(); K.toast(L('Screenshot saved', 'تم حفظ اللقطة')); }
+  });
+  root.addEventListener('change', (e) => {
+    if (e.target.name === 'src') { st.source = e.target.value; if (st.source === 'upload' && !uploaded) $('[data-file]').click(); applyDesign(); }
+    if (e.target.matches('[data-file]') && e.target.files[0]) { const r = new FileReader(); r.onload = () => { uploaded = r.result; st.source = 'upload'; $('input[name="src"][value="upload"]').checked = true; applyDesign(); }; r.readAsDataURL(e.target.files[0]); }
+  });
+  root.addEventListener('input', (e) => { if (e.target.matches('[data-text]')) { st.text = e.target.value.toUpperCase(); st.source = 'text'; $('input[name="src"][value="text"]').checked = true; applyDesign(); } });
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (st.auto) st.tYaw += dt * 0.5;
+    st.yaw += (st.tYaw - st.yaw) * 0.12; st.pitch += (st.tPitch - st.pitch) * 0.12; st.dist += (st.tDist - st.dist) * 0.12;
+    hoodie.rotation.y = st.yaw;
+    camera.position.set(0, Math.sin(st.pitch) * st.dist, Math.cos(st.pitch) * st.dist); camera.lookAt(0, 0, 0);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  resize(); applyGarment(); applyColor(); applyLight(); applyDesign(); setAuto(true);
+  requestAnimationFrame(frame);
+  window.KYLZ_3D = { scene, camera, renderer, st, render: () => renderer.render(scene, camera) };
+})();

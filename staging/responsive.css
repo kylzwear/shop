@@ -1,0 +1,79 @@
+/* =========================================================================
+   KYLZ WEAR — Responsive rules (tablet + mobile)
+   ========================================================================= */
+@media (max-width: 1180px) {
+  .nav-links a { padding: 8px 9px; font-size: 13.5px; }
+  .products { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .cats { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .footer-top { grid-template-columns: 1.4fr 1fr 1fr; }
+  .footer-top > div:last-child { grid-column: 2 / 4; }
+}
+@media (max-width: 1024px) {
+  .nav-links { display: none; }
+  .nav-burger { display: inline-grid; }
+  .hero-grid { grid-template-columns: 1fr; }
+  .hero-visual { max-width: 520px; margin: 0 auto; width: 100%; }
+  .shop-layout { grid-template-columns: 1fr; }
+  .filters { position: fixed; inset: 0 auto 0 0; width: min(330px, 88vw); background: var(--bg-2); z-index: 120; padding: 24px; overflow-y: auto; transform: translateX(-105%); transition: transform .3s var(--ease); border-inline-end: 1px solid var(--line); top: 0; align-content: start; }
+  html[dir="rtl"] .filters { inset: 0 0 0 auto; transform: translateX(105%); }
+  .filters.open { transform: none; }
+  .filter-toggle { display: inline-flex; }
+  .filters-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 110; }
+  .pdp { grid-template-columns: 1fr; gap: 32px; }
+  .gallery { position: static; }
+  .cart-layout { grid-template-columns: 1fr; }
+  .summary { position: static; }
+  .acct-layout { grid-template-columns: 1fr; }
+  .acct-nav { position: static; display: flex; overflow-x: auto; gap: 6px; padding-bottom: 6px; scrollbar-width: none; }
+  .acct-nav a { white-space: nowrap; }
+  .acct-user { display: none; }
+  .features { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .promo { grid-template-columns: 1fr; }
+  .newsletter { grid-template-columns: 1fr; padding: 36px; }
+  .grid-4 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
+@media (max-width: 760px) {
+  body { font-size: 14.5px; }
+  .container { padding: 0 16px; }
+  .section { padding: 56px 0; }
+  .nav-in { height: 60px; gap: 8px; }
+  .brand img { height: 24px; }
+  .nav-actions .icon-btn { width: 36px; height: 36px; }
+  .nav-actions [data-search] { display: none; }
+  .products { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+  .pcard-foot { flex-direction: column; align-items: stretch; }
+  .pcard-foot .btn { width: 100%; }
+  .cats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+  .features { grid-template-columns: 1fr; }
+  .footer-top { grid-template-columns: 1fr 1fr; gap: 28px; }
+  .footer-top > div:first-child { grid-column: 1 / -1; }
+  .footer-top > div:last-child { grid-column: auto; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .stats-2 { grid-template-columns: repeat(2, minmax(0,1fr)) !important; }
+  .gallery { grid-template-columns: 1fr; }
+  .thumbs { grid-auto-flow: column; grid-template-columns: repeat(4, 64px); order: 2; }
+  .cart-item { grid-template-columns: 88px 1fr; }
+  .ci-right { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+  .auth-wrap { grid-template-columns: 1fr; }
+  .auth-side { display: none; }
+  .auth-form { padding: 26px; }
+  .quick { grid-template-columns: 1fr; }
+  .quick-art { max-width: 220px; margin: 0 auto; }
+  .newsletter form { flex-direction: column; }
+  .promo-card { padding: 28px; min-height: 260px; }
+  .hero { padding-top: 20px; }
+  .hero-stats { gap: 22px; }
+  .hero-tag { display: none; }
+  .page-head { padding: 30px 0 18px; }
+  .modal-wrap { padding: 0; align-items: end; }
+  .modal { border-radius: var(--radius-lg) var(--radius-lg) 0 0; max-height: 92vh; }
+  #toasts { inset-inline: 12px; bottom: 12px; }
+  .toolbar .select { min-width: 0; flex: 1; }
+  .table th, .table td { padding: 11px 12px; }
+  .tracker { grid-template-columns: repeat(6, 1fr); }
+}
+@media (max-width: 400px) {
+  .products { gap: 10px; }
+  .pcard-name { font-size: 13.5px; }
+}
