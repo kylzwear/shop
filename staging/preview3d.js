@@ -16,7 +16,7 @@
     color: K.qs('color') || (fromStudio && studio ? studio.color : product ? product.colors[0] : 'black'),
     garment: ['hoodie', 'tshirt'].includes(K.qs('type')) ? K.qs('type') : (fromStudio && studio ? studio.garment || 'hoodie' : product ? product.productType : 'hoodie'),
     source: fromStudio && studio ? 'studio' : product && product.print ? 'product' : 'text',
-    text: 'KYLZ', auto: false, yaw: 0, pitch: 0.05, tYaw: 0, tPitch: 0.05, dist: 5.2, tDist: 5.2, light: 'studio'
+    text: 'KYLZ', auto: true, yaw: 0, pitch: 0.05, tYaw: 0, tPitch: 0.05, dist: 5.2, tDist: 5.2, light: 'studio'
   };
 
   const root = document.getElementById('page');
@@ -34,7 +34,7 @@
     <aside class="p3d-side">
       <div><span class="eyebrow">${L('3D Preview', 'معاينة ثلاثية الأبعاد')}</span><h2 style="margin:6px 0 0;font-size:26px">${fromStudio && studio ? L('Your design in 3D', 'تصميمك بالأبعاد الثلاثة') : product ? esc(K.tr(product, 'name')) : L('See it from every angle', 'شاهده من كل الزوايا')}</h2></div>
       <div><h4>${L('Product', 'المنتج')}</h4><div class="chips">${D.PRODUCT_TYPES.map((t) => `<button class="chip" data-garment="${t.id}">${L(t.en, t.ar)}</button>`).join('')}</div></div>
-      <div><h4>${L('Colour', 'اللون')}</h4><div class="swatches">${D.COLORS.map((c) => `<button class="sw lg" data-c="${c.id}" style="--c:${c.hex}" aria-label="${esc(L(c.en, c.ar))}" title="${esc(L(c.en, c.ar))}"></button>`).join('')}</div></div>
+      <div><h4>${L('Colour', 'اللون')}</h4><div class="swatches">${D.COLORS.map((c) => `<button class="sw lg" data-c="${c.id}" style="--c:${c.hex}" aria-label="${esc(L(c.en, c.ar))}" title="${esc(L(c.en, c.ar))}"></button>`).join('')}<label class="sw lg" style="display:inline-flex;align-items:center;justify-content:center;cursor:pointer;background:conic-gradient(red,#ff0,lime,cyan,blue,magenta,red)" title="${L('Any colour', 'أي لون')}"><input type="color" data-custom-color style="opacity:0;width:1px;height:1px;position:absolute"></label></div></div>
       <div><h4>${L('Design on the piece', 'التصميم على القطعة')}</h4>
         <div class="stack" style="gap:8px">
           ${studio ? `<label class="check"><input type="radio" name="src" value="studio" ${st.source === 'studio' ? 'checked' : ''}> ${L('My studio design', 'تصميمي من الاستوديو')}</label>` : ''}
@@ -49,7 +49,7 @@
       <div><h4>${L('Lighting', 'الإضاءة')}</h4><div class="chips"><button class="chip on" data-light="studio">${L('Studio', 'استوديو')}</button><button class="chip" data-light="day">${L('Daylight', 'نهار')}</button><button class="chip" data-light="night">${L('Night', 'ليل')}</button></div></div>
       <div class="stack" style="gap:8px">
         <button class="btn btn-ghost btn-block" data-shot>${icon('download')} ${L('Save screenshot', 'حفظ لقطة')}</button>
-        <a class="btn btn-primary btn-block" href="${url(fromStudio ? 'custom-studio.html?color=' + st.color : product ? 'product.html?id=' + product.id : 'custom-studio.html?color=' + st.color)}" data-back>${icon(fromStudio ? 'edit' : 'bag')} ${fromStudio ? L('Back to studio', 'العودة للاستوديو') : product ? L('Back to product', 'العودة للمنتج') : L('Design this in the studio', 'صمّمه في الاستوديو')}</a>
+        <a class="btn btn-primary btn-block" href="${url(fromStudio ? 'custom-studio.html?color=' + encodeURIComponent(st.color) : product ? 'product.html?id=' + product.id : 'custom-studio.html?color=' + encodeURIComponent(st.color))}" data-back>${icon(fromStudio ? 'edit' : 'bag')} ${fromStudio ? L('Back to studio', 'العودة للاستوديو') : product ? L('Back to product', 'العودة للمنتج') : L('Design this in the studio', 'صمّمه في الاستوديو')}</a>
       </div>
       
     </aside></div>`;
@@ -118,7 +118,7 @@
   const rimHood = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.07, 18, 48), fabricMat); rimHood.position.set(0, 0.89, 0.1); rimHood.rotation.x = -1.15; rimHood.scale.set(0.84, 0.7, 1); hoodie.add(rimHood);
   const neck = new THREE.Mesh(new THREE.CircleGeometry(0.23, 40), innerMat); neck.position.set(0, 0.91, 0.1); neck.rotation.x = -1.15 - Math.PI / 2 + Math.PI; neck.scale.set(0.84, 0.7, 1); hoodie.add(neck);
   // drawstrings
-  /* KYLZ blank has no drawstrings */ [].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 8), trimMat); s.position.set(x, 0.72, FRONT_Z + 0.02); s.rotation.z = x > 0 ? -0.06 : 0.06; hoodie.add(s); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: .6, roughness: .3 })); tip.position.set(x + (x > 0 ? 0.01 : -0.01), 0.53, FRONT_Z + 0.02); hoodie.add(tip); });
+  [-0.07, 0.07].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), trimMat); s.position.set(x, 0.74, FRONT_Z + 0.02); s.rotation.z = x > 0 ? -0.05 : 0.05; hoodie.add(s); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: .6, roughness: .3 })); tip.position.set(x * 1.15, 0.56, FRONT_Z + 0.02); hoodie.add(tip); });
   // kangaroo pocket
   const pk = new THREE.Shape(); pk.moveTo(-0.36, -0.82); pk.lineTo(0.36, -0.82); pk.lineTo(0.28, -0.4); pk.lineTo(-0.28, -0.4); pk.closePath();
   const pocket = new THREE.Mesh(new THREE.ExtrudeGeometry(pk, { depth: 0.015, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }), fabricMat); pocket.position.z = FRONT_Z - 0.004; hoodie.add(pocket);
@@ -193,7 +193,7 @@
     const hex = S.colorById(st.color).hex;
     fabricMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(K.shade(hex, -0.18)).convertSRGBToLinear();
     $$('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === st.color));
-    const back = $('[data-back]'); if (back && back.href.includes('custom-studio')) back.href = url('custom-studio.html?color=' + st.color + '&type=' + st.garment);
+    const back = $('[data-back]'); if (back && back.href.includes('custom-studio')) back.href = url('custom-studio.html?color=' + encodeURIComponent(st.color) + '&type=' + st.garment);
   }
   function applyLight() {
     const L3 = { studio: [0.75, 1.55, 1.35, 0xdfe4ff, 1.1], day: [1.0, 1.7, 0.6, 0xffffff, 1.2], night: [0.3, 0.8, 1.5, 0x6a7dff, 0.95] }[st.light];
@@ -220,7 +220,7 @@
   const nearest = (target) => { const full = Math.PI * 2; let t = target; while (t - st.tYaw > Math.PI) t -= full; while (t - st.tYaw < -Math.PI) t += full; return t; };
 
   root.addEventListener('click', (e) => {
-    const gm = e.target.closest('[data-garment]'); if (gm) { st.garment = gm.dataset.garment; applyGarment(); applyDesign(); const bk = $('[data-back]'); if (bk && bk.href.includes('custom-studio')) bk.href = url('custom-studio.html?color=' + st.color + '&type=' + st.garment); }
+    const gm = e.target.closest('[data-garment]'); if (gm) { st.garment = gm.dataset.garment; applyGarment(); applyDesign(); const bk = $('[data-back]'); if (bk && bk.href.includes('custom-studio')) bk.href = url('custom-studio.html?color=' + encodeURIComponent(st.color) + '&type=' + st.garment); }
     const c = e.target.closest('[data-c]'); if (c) { st.color = c.dataset.c; applyColor(); if (st.source === 'text' || st.source === 'product') applyDesign(); }
     const cam = e.target.closest('[data-cam]'); if (cam) { setAuto(false); const v = cam.dataset.cam; const map = { front: [0, 0.05], back: [Math.PI, 0.05], left: [Math.PI / 2, 0.05], right: [-Math.PI / 2, 0.05], top: [st.tYaw, 0.85], reset: [0, 0.05] }; st.tYaw = v === 'top' ? st.tYaw : nearest(map[v][0]); st.tPitch = map[v][1]; if (v === 'reset') st.tDist = 5.9; }
     if (e.target.closest('[data-auto]')) setAuto(!st.auto);
@@ -232,7 +232,10 @@
     if (e.target.name === 'src') { st.source = e.target.value; if (st.source === 'upload' && !uploaded) $('[data-file]').click(); applyDesign(); }
     if (e.target.matches('[data-file]') && e.target.files[0]) { const r = new FileReader(); r.onload = () => { uploaded = r.result; st.source = 'upload'; $('input[name="src"][value="upload"]').checked = true; applyDesign(); }; r.readAsDataURL(e.target.files[0]); }
   });
-  root.addEventListener('input', (e) => { if (e.target.matches('[data-text]')) { st.text = e.target.value.toUpperCase(); st.source = 'text'; $('input[name="src"][value="text"]').checked = true; applyDesign(); } });
+  root.addEventListener('input', (e) => {
+    if (e.target.matches('[data-text]')) { st.text = e.target.value.toUpperCase(); st.source = 'text'; $('input[name="src"][value="text"]').checked = true; applyDesign(); }
+    if (e.target.matches('[data-custom-color]')) { st.color = e.target.value; applyColor(); if (st.source === 'text' || st.source === 'product') applyDesign(); }
+  });
 
   // ---------- loop ----------
   let last = performance.now();
@@ -245,7 +248,7 @@
     renderer.render(scene, camera);
     requestAnimationFrame(frame);
   }
-  resize(); applyGarment(); applyColor(); applyLight(); applyDesign(); setAuto(false);
+  resize(); applyGarment(); applyColor(); applyLight(); applyDesign(); setAuto(true);
   requestAnimationFrame(frame);
   window.KYLZ_3D = { scene, camera, renderer, st, render: () => renderer.render(scene, camera) };
 })();
