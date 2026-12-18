@@ -51,7 +51,7 @@
         <button class="btn btn-ghost btn-block" data-shot>${icon('download')} ${L('Save screenshot', 'حفظ لقطة')}</button>
         <a class="btn btn-primary btn-block" href="${url(fromStudio ? 'custom-studio.html?color=' + st.color : product ? 'product.html?id=' + product.id : 'custom-studio.html?color=' + st.color)}" data-back>${icon(fromStudio ? 'edit' : 'bag')} ${fromStudio ? L('Back to studio', 'العودة للاستوديو') : product ? L('Back to product', 'العودة للمنتج') : L('Design this in the studio', 'صمّمه في الاستوديو')}</a>
       </div>
-      <p class="muted small">${L('Demo model generated in code. A photoreal 3D model (.glb) can replace it later without changing this page.', 'نموذج تجريبي مُنشأ برمجياً. يمكن لاحقاً استبداله بنموذج واقعي (.glb) دون تغيير هذه الصفحة.')}</p>
+      
     </aside></div>`;
 
   const stage = $('[data-stage]');

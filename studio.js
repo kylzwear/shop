@@ -61,7 +61,6 @@
           <div class="tpl-grid">${TEMPLATES.map((t, i) => `<button class="tpl" data-tpl="${i}">${esc(L(t.en, t.ar))}</button>`).join('')}</div>
           <label class="check" style="margin-top:16px"><input type="checkbox" data-clip checked> ${L('Keep artwork inside print area', 'إبقاء التصميم داخل منطقة الطباعة')}</label>
           <div class="hint-box info" style="margin-top:14px">${icon('ruler')}<span>${L('Print area', 'منطقة الطباعة')}: <b data-areasize></b>. ${L('Anything outside the dashed box will not be printed.', 'أي شيء خارج المربع المنقط لن يُطبع.')}</span></div>
-          <a class="btn btn-ghost btn-sm btn-block" style="margin-top:14px" href="${url('ai-assistant.html?tab=generator')}">${icon('sparkles')} ${L('Generate an idea with KYLZ AI', 'ولّد فكرة مع KYLZ AI')}</a>
         </div>
         <div class="tool-panel hide" data-panel="text">
           <div data-gate="opt_text"></div>

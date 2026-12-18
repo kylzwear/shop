@@ -27,7 +27,6 @@
     ['admin-referrals', 'admin-referrals.html', 'send', 'Referrals', 'الإحالات'],
     ['admin-wallet', 'admin-wallet.html', 'wallet', 'Wallets', 'المحافظ'],
     [L('System', 'النظام')],
-    ['admin-ai', 'admin-ai-management.html', 'cpu', 'AI Management', 'إدارة الذكاء الاصطناعي'],
     ['admin-settings', 'admin-settings.html', 'settings', 'Settings', 'الإعدادات']
   ];
   function shell({ nav, active, title, tag, actions }) {
@@ -35,16 +34,16 @@
     const pageEl = document.getElementById('page');
     const wrap = document.createElement('div'); wrap.className = 'admin';
     wrap.innerHTML = `<aside class="side" id="side"><a class="side-brand" href="${url(tag === 'production' ? 'production-index.html' : 'admin-index.html')}"><img src="${url('kylz-logo.svg')}" alt="KYLZ WEAR"><span>${tag === 'production' ? L('Production', 'الإنتاج') : L('Admin', 'الإدارة')}</span></a>${navHTML}
-      <div class="side-foot"><a href="${url(tag === 'production' ? 'admin-index.html' : 'production-index.html')}">${icon(tag === 'production' ? 'settings' : 'factory')}<span>${tag === 'production' ? L('Admin dashboard', 'لوحة الإدارة') : L('Production board', 'لوحة الإنتاج')}</span></a><a href="${url('index.html')}">${icon('bag')}<span>${L('View store', 'عرض المتجر')}</span></a><a href="#" data-lang>${icon('globe')}<span>${K.isAr ? 'English' : 'العربية'}</span></a><a href="#" data-reset>${icon('refresh')}<span>${L('Reset demo data', 'إعادة ضبط البيانات')}</span></a></div></aside>
+      <div class="side-foot"><a href="${url(tag === 'production' ? 'admin-index.html' : 'production-index.html')}">${icon(tag === 'production' ? 'settings' : 'factory')}<span>${tag === 'production' ? L('Admin dashboard', 'لوحة الإدارة') : L('Production board', 'لوحة الإنتاج')}</span></a><a href="${url('index.html')}">${icon('bag')}<span>${L('View store', 'عرض المتجر')}</span></a><a href="#" data-lang>${icon('globe')}<span>${K.isAr ? 'English' : 'العربية'}</span></a><a href="#" data-signout>${icon('logout')}<span>${L('Sign out', 'تسجيل الخروج')}</span></a></div></aside>
       <div class="side-backdrop" data-sb></div>
-      <div class="a-main"><header class="a-top"><button class="icon-btn side-burger" data-burger aria-label="menu">${icon('menu')}</button><h1>${esc(title)}</h1><div class="grow"></div><span class="a-demo">${icon('shield')}<span>${L('Demo — no real access control', 'تجريبي — بدون حماية حقيقية')}</span></span>${actions || ''}</header><div class="a-body" data-body></div></div>`;
+      <div class="a-main"><header class="a-top"><button class="icon-btn side-burger" data-burger aria-label="menu">${icon('menu')}</button><h1>${esc(title)}</h1><div class="grow"></div><span class="a-demo">${icon('shield')}<span>${esc(S.auth.current()?.email || '')}</span></span>${actions || ''}</header><div class="a-body" data-body></div></div>`;
     pageEl.replaceWith(wrap);
     const body = $('[data-body]', wrap); body.id = 'page';
     wrap.addEventListener('click', (e) => {
       if (e.target.closest('[data-burger]')) { $('#side').classList.add('open'); $('[data-sb]').classList.add('open'); }
       if (e.target.closest('[data-sb]')) { $('#side').classList.remove('open'); $('[data-sb]').classList.remove('open'); }
       if (e.target.closest('[data-lang]')) { e.preventDefault(); K.setLang(K.isAr ? 'en' : 'ar'); }
-      if (e.target.closest('[data-reset]')) { e.preventDefault(); K.resetDemo(); }
+      if (e.target.closest('[data-signout]')) { e.preventDefault(); S.auth.logout().then(() => { location.href = url('account.html'); }); }
     });
     return body;
   }
@@ -190,7 +189,7 @@
       <label class="field"><span>${L('Print text', 'نص الطباعة')}</span><input class="input" name="ptext" value="${esc(p.print?.text || '')}"></label>
       <div class="field full"><span>${L('Product photos (front & back)', 'صور المنتج (أمام وخلف)')}</span><div class="row" style="align-items:flex-start;gap:16px">
         ${['front', 'back'].map((v) => `<div class="stack" style="gap:6px;align-items:center"><span class="thumb-sm" style="width:110px;height:110px;background:var(--paper)" data-prev="${v}">${K.productArt(p, null, v)}</span><b class="small">${v === 'front' ? L('Front', 'أمام') : L('Back', 'خلف')}</b><input type="file" accept="image/*" data-img="${v}" class="input" style="height:auto;padding:6px;max-width:200px"></div>`).join('')}
-        <div class="stack" style="gap:8px;max-width:260px"><button type="button" class="btn btn-ghost btn-xs" data-noimg>${L('Remove photos (use drawing)', 'حذف الصور (استخدم الرسم)')}</button><span class="muted small">${L('PNG/WebP with a transparent or white background works best. Demo stores photos in this browser; production uploads to Supabase Storage.', 'الأفضل PNG/WebP بخلفية شفافة أو بيضاء. التجربة تحفظ الصور في المتصفح؛ الإنتاج يرفعها إلى Supabase Storage.')}</span></div></div></div>
+        <div class="stack" style="gap:8px;max-width:260px"><button type="button" class="btn btn-ghost btn-xs" data-noimg>${L('Remove photos (use drawing)', 'حذف الصور (استخدم الرسم)')}</button><span class="muted small">${L('PNG/WebP with a transparent or white background works best. Keep photos small (under ~300 KB).', 'الأفضل PNG/WebP بخلفية شفافة أو بيضاء. اجعل الصور صغيرة (أقل من 300 كيلوبايت تقريباً).')}</span></div></div></div>
       <p class="field-err full" data-err></p></form>`,
       footer: `<button class="btn btn-ghost" data-close>${L('Cancel', 'إلغاء')}</button><button class="btn btn-primary" data-save>${L('Save product', 'حفظ المنتج')}</button>` });
     const f = $('[data-pf]', m.el);
@@ -250,7 +249,7 @@
         <div class="a-grid"><div class="stack"><div class="card"><h3>${L('Orders', 'الطلبات')}</h3>${os.length ? `<table class="table"><tbody>${os.map((o) => `<tr><td class="mono"><a class="link" href="${url('admin-orders.html?id=' + o.id)}">${o.id}</a></td><td class="muted small">${K.date(o.createdAt)}</td><td>${K.badge(o.status)}</td><td class="num">${money(o.total)}</td></tr>`).join('')}</tbody></table>` : `<p class="muted">${L('No orders', 'لا طلبات')}</p>`}</div>
           <div class="card"><h3>${L('Referrals made', 'الإحالات')}</h3>${refs.length ? refs.map((r) => `<div class="row between" style="padding:6px 0"><span>${esc(custName(r.referredId))}</span>${K.badge(r.status)}</div>`).join('') : `<p class="muted">—</p>`}</div></div>
           <div class="stack"><div class="card"><h3>${L('Details', 'البيانات')}</h3><dl class="spec"><dt>${L('Email', 'البريد')}</dt><dd>${esc(c.email || '—')}</dd><dt>${L('Phone', 'الهاتف')}</dt><dd>${esc(c.phone)}</dd><dt>${L('Address', 'العنوان')}</dt><dd>${esc([c.address, c.area, c.city].filter(Boolean).join(', '))}</dd><dt>${L('Joined', 'انضم')}</dt><dd>${K.date(c.joinedAt)}</dd><dt>${L('Referral code', 'كود الإحالة')}</dt><dd class="mono">${esc(c.referralCode)}</dd><dt>${L('Referred by', 'أُحيل من')}</dt><dd>${c.referredBy ? esc(custName(c.referredBy)) : '—'}</dd></dl></div>
-          <div class="card stack" style="gap:10px"><h3 style="margin:0">${L('Adjust balance (demo)', 'تعديل الرصيد (تجريبي)')}</h3><div class="input-group"><input class="input" type="number" data-pts placeholder="± ${L('points', 'نقاط')}"><button class="btn btn-ghost btn-sm" data-addpts>${L('Apply', 'تطبيق')}</button></div><div class="input-group"><input class="input" type="number" step="0.5" data-wal placeholder="± JOD"><button class="btn btn-ghost btn-sm" data-addwal>${L('Apply', 'تطبيق')}</button></div><span class="muted small">${L('Every adjustment is written to the ledger.', 'كل تعديل يُسجّل في السجل.')}</span></div></div></div>` });
+          <div class="card stack" style="gap:10px"><h3 style="margin:0">${L('Adjust balance', 'تعديل الرصيد')}</h3><div class="input-group"><input class="input" type="number" data-pts placeholder="± ${L('points', 'نقاط')}"><button class="btn btn-ghost btn-sm" data-addpts>${L('Apply', 'تطبيق')}</button></div><div class="input-group"><input class="input" type="number" step="0.5" data-wal placeholder="± JOD"><button class="btn btn-ghost btn-sm" data-addwal>${L('Apply', 'تطبيق')}</button></div><span class="muted small">${L('Every adjustment is written to the ledger.', 'كل تعديل يُسجّل في السجل.')}</span></div></div></div>` });
       m.el.addEventListener('click', (e) => {
         if (e.target.closest('[data-addpts]')) { const v = parseInt($('[data-pts]', m.el).value, 10); if (!v) return; S.ledger.points(c.id, v, v > 0 ? 'bonus' : 'reversal', 'Admin adjustment'); m.close(); draw(); view(id); K.toast(L('Points adjusted', 'تم تعديل النقاط')); }
         if (e.target.closest('[data-addwal]')) { const v = parseFloat($('[data-wal]', m.el).value); if (!v) return; S.ledger.wallet(c.id, v, 'adjustment', 'Admin adjustment'); m.close(); draw(); view(id); K.toast(L('Wallet adjusted', 'تم تعديل المحفظة')); }
@@ -281,7 +280,7 @@
       $('[data-rf]').onchange = (e) => drawList(e.target.value);
       $('[data-rules]').onsubmit = (e) => { e.preventDefault(); const f = e.target; S.saveSettings({ referral: { enabled: f.enabled.checked, referrerReward: +f.referrerReward.value, minOrder: +f.minOrder.value, qualifyingStatus: 'delivered' }, loyalty: { ...S.settings().loyalty, referralBonus: +f.referralBonus.value } }); K.toast(L('Referral rules saved — the storefront uses them immediately.', 'تم حفظ القواعد — يطبقها المتجر فوراً.')); draw(); };
       body.onclick = async (e) => { const a = e.target.closest('[data-approve]'); if (!a) return; const r = S.db.referrals.find((x) => x.id === a.dataset.approve);
-        if (await K.confirmDialog(L(`Pay ${S.settings().referral.referrerReward} JOD to ${custName(r.referrerId)} now, without waiting for a qualifying order?`, `دفع ${S.settings().referral.referrerReward} دينار لـ ${custName(r.referrerId)} الآن دون انتظار طلب مؤهل؟`), { okText: L('Approve', 'اعتماد') })) { r.status = 'completed'; r.completedAt = S.now(); r.reward = S.settings().referral.referrerReward; S.ledger.wallet(r.referrerId, r.reward, 'referral', 'Referral reward (manual) — ' + custName(r.referredId), r.id); if (S.settings().loyalty.referralBonus > 0) S.ledger.points(r.referrerId, S.settings().loyalty.referralBonus, 'referral', 'Referral bonus (manual)', r.id); K.toast(L('Referral approved', 'تم اعتماد الإحالة')); draw(); } };
+        if (await K.confirmDialog(L(`Pay ${S.settings().referral.referrerReward} JOD to ${custName(r.referrerId)} now, without waiting for a qualifying order?`, `دفع ${S.settings().referral.referrerReward} دينار لـ ${custName(r.referrerId)} الآن دون انتظار طلب مؤهل؟`), { okText: L('Approve', 'اعتماد') })) { S.referral.approve(r.id); K.toast(L('Referral approved', 'تم اعتماد الإحالة')); draw();} };
     }
     draw();
   }
@@ -431,7 +430,7 @@
       body.innerHTML = `<div class="kpis"><div class="stat"><span class="k">${L('Outstanding balances', 'الأرصدة القائمة')}</span><span class="v">${money(total)}</span><span class="d muted" style="color:var(--muted)">${L('store liability', 'التزام على المتجر')}</span></div><div class="stat"><span class="k">${L('Referral payouts', 'مكافآت الإحالة')}</span><span class="v">${money(S.db.walletTx.filter((t) => t.type === 'referral').reduce((s, t) => s + t.amount, 0))}</span></div><div class="stat"><span class="k">${L('Used on orders', 'المستخدم في الطلبات')}</span><span class="v">${money(Math.abs(S.db.walletTx.filter((t) => t.type === 'purchase').reduce((s, t) => s + t.amount, 0)))}</span></div><div class="stat"><span class="k">${L('Transactions', 'المعاملات')}</span><span class="v">${S.db.walletTx.length}</span></div></div>
         <div class="a-grid"><div class="card"><div class="card-head"><h3>${L('Ledger', 'سجل المعاملات')}</h3><select class="select" data-ft style="height:36px;width:auto"><option value="">${L('All types', 'كل الأنواع')}</option>${TY.map((t) => `<option ${t === f ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
           <div class="table-wrap" style="border:0;max-height:520px"><table class="table"><thead><tr><th>${L('Date', 'التاريخ')}</th><th>${L('Customer', 'العميل')}</th><th>${L('Type', 'النوع')}</th><th>${L('Note', 'ملاحظة')}</th><th class="num">${L('Amount', 'المبلغ')}</th></tr></thead><tbody>${tx.map((t) => `<tr><td class="muted small">${K.date(t.createdAt, true)}</td><td>${esc(custName(t.customerId))}</td><td><span class="badge badge-muted">${t.type}</span></td><td class="small">${esc(t.note)}</td><td class="num ${t.amount >= 0 ? 'amt-pos' : 'amt-neg'}">${t.amount >= 0 ? '+' : '−'}${money(Math.abs(t.amount))}</td></tr>`).join('')}</tbody></table></div></div>
-          <div class="stack"><form class="card stack" data-add><h3 style="margin:0">${L('Add transaction (demo)', 'إضافة معاملة (تجريبي)')}</h3>
+          <div class="stack"><form class="card stack" data-add><h3 style="margin:0">${L('Add transaction', 'إضافة معاملة')}</h3>
             <select class="select" name="cid">${S.db.customers.filter((c) => c.role !== 'guest').map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join('')}</select>
             <select class="select" name="type"><option value="adjustment">adjustment</option><option value="reward">reward</option><option value="topup">topup</option><option value="payout">payout (${L('settlement', 'تسوية')})</option></select>
             <input class="input" type="number" step="0.5" name="amount" placeholder="${L('Amount (use − for debit)', 'المبلغ (استخدم − للخصم)')}" required>
@@ -450,7 +449,7 @@
     body.addEventListener('click', async (e) => { if (!e.target.closest('[data-settle]')) return;
       const due = S.db.customers.map((c) => ({ c, amt: Math.min(S.ledger.walletBalance(c.id), S.referral.earnings(c.id)) })).filter((x) => x.amt > 0);
       if (!due.length) { K.toast(L('Nothing to settle.', 'لا يوجد ما يُسوّى.'), 'info'); return; }
-      if (await K.confirmDialog(L(`Record cash payouts for ${due.length} customers (${money(due.reduce((s, x) => s + x.amt, 0))})? This debits their wallets.`, `تسجيل دفعات نقدية لـ ${due.length} عملاء (${money(due.reduce((s, x) => s + x.amt, 0))})؟ سيتم الخصم من محافظهم.`), { okText: L('Settle', 'تسوية') })) { due.forEach((x) => S.ledger.wallet(x.c.id, -x.amt, 'payout', 'Referral earnings settled (demo payout)')); K.toast(L('Settlement recorded', 'تم تسجيل التسوية')); draw(); } });
+      if (await K.confirmDialog(L(`Record cash payouts for ${due.length} customers (${money(due.reduce((s, x) => s + x.amt, 0))})? This debits their wallets.`, `تسجيل دفعات نقدية لـ ${due.length} عملاء (${money(due.reduce((s, x) => s + x.amt, 0))})؟ سيتم الخصم من محافظهم.`), { okText: L('Settle', 'تسوية') })) { due.forEach((x) => S.ledger.wallet(x.c.id, -x.amt, 'payout', 'Referral earnings paid out')); K.toast(L('Settlement recorded', 'تم تسجيل التسوية')); draw(); } });
   }
 
   /* ================= PRODUCTION (admin view) ================= */
@@ -484,12 +483,11 @@
     const colorsSold = {}; O.forEach((o) => o.items.forEach((i) => { colorsSold[i.color] = (colorsSold[i.color] || 0) + i.qty; }));
     const topC = S.db.customers.map((c) => ({ label: c.name, value: S.round(S.ordersFor(c.id).filter((o) => o.status !== 'cancelled').reduce((s, o) => s + o.total, 0)) })).sort((a, b) => b.value - a.value).slice(0, 5);
     const weeks = Array.from({ length: 8 }, (_, i) => { const end = new Date(); end.setHours(23, 59, 59); end.setDate(end.getDate() - (7 - i) * 7); const start = new Date(end.getTime() - 7 * 864e5); return { label: K.date(start), short: (i + 1) + '', value: S.round(O.filter((o) => new Date(o.createdAt) > start && new Date(o.createdAt) <= end).reduce((s, o) => s + o.total, 0)) }; });
-    const funnel = [[L('Store visits (demo)', 'زيارات المتجر (تجريبي)'), 4820], [L('Product views', 'مشاهدات المنتجات'), 2310], [L('Added to bag', 'إضافة للسلة'), 412], [L('Checkouts started', 'بدء الدفع'), 168], [L('Orders', 'الطلبات'), S.db.orders.length]];
+    
     body.innerHTML = `<div class="kpis"><div class="stat"><span class="k">${L('Revenue', 'الإيرادات')}</span><span class="v">${money(rev)}</span></div><div class="stat"><span class="k">${L('Average order value', 'متوسط قيمة الطلب')}</span><span class="v">${money(O.length ? rev / O.length : 0)}</span></div><div class="stat"><span class="k">${L('Custom share', 'حصة المخصص')}</span><span class="v">${Math.round(byCat[byCat.length - 1].value / (rev || 1) * 100)}%</span></div><div class="stat"><span class="k">${L('Repeat customers', 'العملاء المتكررون')}</span><span class="v">${S.db.customers.filter((c) => S.ordersFor(c.id).length > 1).length}</span></div></div>
       <div class="card"><div class="card-head"><h3>${L('Hoodies vs T-shirts', 'الهوديات مقابل التيشيرتات')} 🔒</h3><span class="muted small">${L('from order snapshots', 'من لقطات الطلبات')}</span></div><div class="table-wrap" style="border:0"><table class="table"><thead><tr><th>${L('Type', 'النوع')}</th><th class="num">${L('Units', 'القطع')}</th><th class="num">${L('Revenue', 'الإيراد')}</th><th class="num">${L('of which stickers', 'منها ملصقات')}</th><th class="num">${L('Manufacturing cost', 'تكلفة التصنيع')}</th><th class="num">${L('Gross margin', 'الهامش')}</th></tr></thead><tbody>${byType.map((x) => `<tr><td><b>${esc(L(x.t.en, x.t.ar))}</b></td><td class="num">${x.units}</td><td class="num">${money(x.rev)}</td><td class="num">${money(x.stick)}</td><td class="num">${money(x.cost)}</td><td class="num">${money(x.rev - x.cost)} · ${x.rev ? Math.round((1 - x.cost / x.rev) * 100) : 0}%</td></tr>`).join('')}</tbody></table></div></div>
       <div class="a-grid even"><div class="card"><div class="card-head"><h3>${L('Weekly revenue', 'الإيرادات الأسبوعية')}</h3></div>${barChart(weeks, { money: true })}</div><div class="card"><div class="card-head"><h3>${L('Revenue by category', 'الإيرادات حسب التصنيف')}</h3></div>${barChart(byCat.map((x) => ({ ...x, short: x.label.slice(0, 9) })), { money: true })}</div></div>
-      <div class="a-grid even"><div class="card"><div class="card-head"><h3>${L('Revenue by city', 'الإيرادات حسب المدينة')}</h3></div>${hbars(Object.entries(cities).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: S.round(v) })), money)}</div>
-        <div class="card"><div class="card-head"><h3>${L('Conversion funnel (demo)', 'مسار التحويل (تجريبي)')}</h3></div>${hbars(funnel.map(([l, v]) => ({ label: l, value: v })))}<p class="muted small" style="margin-top:12px">${L('Visit/view numbers are illustrative. Connect an analytics tool (e.g. GA4 or PostHog) for real data.', 'أرقام الزيارات توضيحية. اربط أداة تحليلات (مثل GA4 أو PostHog) للبيانات الحقيقية.')}</p></div></div>
+      <div class="a-grid even"><div class="card"><div class="card-head"><h3>${L('Revenue by city', 'الإيرادات حسب المدينة')}</h3></div>${hbars(Object.entries(cities).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: k, value: S.round(v) })), money)}</div></div>
       <div class="a-grid even"><div class="card"><div class="card-head"><h3>${L('Colours sold', 'الألوان المباعة')}</h3></div>${donut(Object.entries(colorsSold).sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ label: K.colorName(k), value: v, color: S.colorById(k).hex })))}</div>
         <div class="card"><div class="card-head"><h3>${L('Payment methods', 'طرق الدفع')}</h3></div>${donut(pay)}<hr><div class="card-head"><h3>${L('Top customers', 'أفضل العملاء')}</h3></div>${hbars(topC, money)}</div></div>`;
   }
@@ -501,8 +499,8 @@
       body.innerHTML = `<div class="a-grid even" style="align-items:start">
         <form class="card" data-store><div class="card-head"><h3>${L('Store', 'المتجر')}</h3></div>
           <div class="form-grid"><label class="field"><span>${L('Store name', 'اسم المتجر')}</span><input class="input" name="storeName" value="${esc(st.storeName)}"></label><label class="field"><span>${L('Currency', 'العملة')}</span><select class="select" name="currency"><option>JOD</option></select></label>
-          <label class="field"><span>${L('Email', 'البريد')}</span><input class="input" name="email" value="${esc(st.email)}"></label><label class="field"><span>${L('Phone', 'الهاتف')}</span><input class="input" name="phone" value="${esc(st.phone)}"></label>
-          <label class="field"><span>Instagram</span><input class="input" name="instagram" value="${esc(st.instagram)}"></label><label class="set-row"><span>${L('Maintenance banner', 'وضع الصيانة')}<small>${L('Demo flag only', 'علامة تجريبية فقط')}</small></span><span class="switch"><input type="checkbox" name="maintenance" ${st.maintenance ? 'checked' : ''}><span></span></span></label>
+          <label class="field"><span>${L('Email', 'البريد')}</span><input class="input" name="email" value="${esc(st.email)}"></label><label class="field"><span>${L('Phone numbers (comma separated)', 'أرقام الهاتف (افصل بفاصلة)')}</span><input class="input" name="phone" dir="ltr" value="${esc((st.phones && st.phones.length ? st.phones : [st.phone]).filter(Boolean).join(', '))}"></label>
+          <label class="field"><span>Instagram</span><input class="input" name="instagram" value="${esc(st.instagram)}"></label><input type="hidden" name="maintenance">
           <label class="field full"><span>${L('Announcement bar (English)', 'شريط الإعلان (إنجليزي)')}</span><input class="input" name="announcement_en" value="${esc(st.announcement_en)}"></label><label class="field full"><span>${L('Announcement bar (Arabic)', 'شريط الإعلان (عربي)')}</span><input class="input" dir="rtl" name="announcement_ar" value="${esc(st.announcement_ar)}"></label></div>
           <button class="btn btn-primary" style="margin-top:14px">${L('Save store settings', 'حفظ إعدادات المتجر')}</button></form>
         <div class="stack"><div class="card"><div class="card-head"><h3>${L('Prices, delivery & payment', 'الأسعار والتوصيل والدفع')}</h3></div>
@@ -510,14 +508,12 @@
           <div class="set-row"><span>${L('Hoodie / T-shirt base price', 'السعر الأساسي هودي / تيشيرت')}</span><b>${money(st.pricing.types.hoodie.base)} / ${money(st.pricing.types.tshirt.base)}</b></div>
           <div class="set-row"><span>${L('Payment methods', 'طرق الدفع')}</span><b>${K.payLabel('cod')}</b></div>
           <a class="btn btn-primary" style="margin-top:10px" href="${url('admin-pricing.html')}">${L('Open pricing settings', 'فتح إعدادات الأسعار')}</a></div></div></div>
-        <div class="a-grid even"><div class="card"><div class="card-head"><h3>${L('Loyalty, referrals & AI', 'الولاء والإحالات والذكاء الاصطناعي')}</h3></div><div class="stack" style="gap:8px"><a class="btn btn-ghost" href="${url('admin-stickers.html')}">${icon('star')} ${L('Stickers', 'الملصقات')}</a><a class="btn btn-ghost" href="${url('admin-rewards.html')}">${icon('gift')} ${L('Loyalty settings', 'إعدادات الولاء')}</a><a class="btn btn-ghost" href="${url('admin-referrals.html')}">${icon('send')} ${L('Referral rules', 'قواعد الإحالة')}</a><a class="btn btn-ghost" href="${url('admin-wallet.html')}">${icon('wallet')} ${L('Wallet rules', 'قواعد المحفظة')}</a><a class="btn btn-ghost" href="${url('admin-ai-management.html')}">${icon('cpu')} ${L('AI settings', 'إعدادات الذكاء الاصطناعي')}</a></div></div>
-          <div class="card"><div class="card-head"><h3>${L('Demo data', 'البيانات التجريبية')}</h3></div><p class="muted small">${L('Everything is stored in this browser’s LocalStorage. Export a backup, import one, or reset to defaults.', 'كل شيء محفوظ في LocalStorage لهذا المتصفح. صدّر نسخة احتياطية، أو استوردها، أو أعد الضبط.')}</p>
-            <div class="row"><button class="btn btn-ghost" data-export>${icon('download')} ${L('Export JSON', 'تصدير JSON')}</button><label class="btn btn-ghost">${icon('upload')} ${L('Import JSON', 'استيراد JSON')}<input type="file" accept="application/json" data-import hidden></label><button class="btn btn-danger" data-reset>${icon('refresh')} ${L('Reset demo data', 'إعادة الضبط')}</button></div></div></div>`;
+        <div class="a-grid even"><div class="card"><div class="card-head"><h3>${L('Loyalty & referrals', 'الولاء والإحالات')}</h3></div><div class="stack" style="gap:8px"><a class="btn btn-ghost" href="${url('admin-stickers.html')}">${icon('star')} ${L('Stickers', 'الملصقات')}</a><a class="btn btn-ghost" href="${url('admin-rewards.html')}">${icon('gift')} ${L('Loyalty settings', 'إعدادات الولاء')}</a><a class="btn btn-ghost" href="${url('admin-referrals.html')}">${icon('send')} ${L('Referral rules', 'قواعد الإحالة')}</a><a class="btn btn-ghost" href="${url('admin-wallet.html')}">${icon('wallet')} ${L('Wallet rules', 'قواعد المحفظة')}</a></div></div></div>`;
     }
     draw();
     body.addEventListener('submit', (e) => {
       e.preventDefault(); const f = e.target; const st = S.settings();
-      if (f.matches('[data-store]')) S.saveSettings({ storeName: f.storeName.value, email: f.email.value, phone: f.phone.value, instagram: f.instagram.value, maintenance: f.maintenance.checked, announcement_en: f.announcement_en.value, announcement_ar: f.announcement_ar.value });
+      if (f.matches('[data-store]')) { const phones = f.phone.value.split(/[,،]/).map((x) => x.trim()).filter(Boolean); S.saveSettings({ storeName: f.storeName.value, email: f.email.value.trim(), phone: phones[0] || '', phones, instagram: f.instagram.value, maintenance: false, announcement_en: f.announcement_en.value, announcement_ar: f.announcement_ar.value }); }
 
       K.toast(L('Settings saved — live on the storefront.', 'تم الحفظ — مطبق على المتجر.'));
     });
@@ -535,38 +531,13 @@
     });
   }
 
-  /* ================= AI MANAGEMENT ================= */
-  function aiManagement(body) {
-    const NAMES = { assistant: L('Design Assistant', 'مساعد التصميم'), generator: L('Design Generator', 'مولّد التصاميم'), shopping: L('Shopping Assistant', 'مساعد التسوق'), critic: L('Design Critic', 'ناقد التصميم') };
-    function draw() {
-      const ai = S.settings().ai; const U = S.db.aiUsage; const today = new Date().toISOString().slice(0, 10);
-      body.innerHTML = `<div class="kpis">${Object.keys(NAMES).map((k) => `<div class="stat"><span class="k">${esc(NAMES[k])}</span><span class="v">${U[k] || 0}</span><span class="d ${ai.services[k] ? '' : 'down'}">${ai.services[k] ? L('Enabled', 'مفعّل') : L('Disabled', 'معطّل')}</span></div>`).join('')}</div>
-        <div class="a-grid"><div class="stack"><div class="card"><div class="card-head"><h3>${L('Usage by service', 'الاستخدام حسب الخدمة')}</h3><span class="muted small">${S.db.aiLog.filter((x) => x.at.slice(0, 10) === today).length} / ${ai.dailyLimit} ${L('today', 'اليوم')}</span></div>${barChart(Object.keys(NAMES).map((k) => ({ label: NAMES[k], short: NAMES[k].split(' ')[0], value: U[k] || 0 })), { h: 200 })}</div>
-          <div class="card"><div class="card-head"><h3>${L('Recent requests', 'آخر الطلبات')}</h3></div>${S.db.aiLog.length ? `<div class="table-wrap" style="border:0;max-height:340px"><table class="table"><thead><tr><th>${L('Time', 'الوقت')}</th><th>${L('Service', 'الخدمة')}</th><th>${L('Input', 'المدخل')}</th></tr></thead><tbody>${S.db.aiLog.slice(0, 40).map((x) => `<tr><td class="muted small">${K.date(x.at, true)}</td><td>${esc(NAMES[x.service] || x.service)}</td><td class="small">${esc(x.q)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">—</p>`}</div></div>
-          <form class="card stack" data-ai><h3 style="margin:0">${L('Configuration', 'الإعدادات')}</h3>
-            ${Object.keys(NAMES).map((k) => `<label class="set-row"><span>${esc(NAMES[k])}</span><span class="switch"><input type="checkbox" name="svc_${k}" ${ai.services[k] ? 'checked' : ''}><span></span></span></label>`).join('')}
-            <label class="field"><span>${L('Provider', 'المزوّد')}</span><select class="select" name="provider"><option value="mock" ${ai.provider === 'mock' ? 'selected' : ''}>${L('Demo (local mock replies)', 'تجريبي (ردود محلية)')}</option><option value="live" ${ai.provider === 'live' ? 'selected' : ''}>${L('Live (via your backend endpoint)', 'حقيقي (عبر خادمك)')}</option></select></label>
-            <label class="field"><span>${L('Backend endpoint', 'رابط الخادم')}</span><input class="input mono" name="endpoint" value="${esc(ai.endpoint)}"></label>
-            <label class="field"><span>${L('Model name (sent to backend)', 'اسم النموذج')}</span><input class="input" name="model" value="${esc(ai.model)}"></label>
-            <label class="field"><span>${L('Daily request limit', 'الحد اليومي للطلبات')}</span><input class="input" type="number" min="1" name="dailyLimit" value="${ai.dailyLimit}"></label>
-            <button class="btn btn-primary">${L('Save AI settings', 'حفظ الإعدادات')}</button>
-            <div class="hint-box">${icon('shield')}<span>${L('API keys are never entered here. The live endpoint must be your own server (e.g. Next.js API route or Supabase Edge Function) that stores the key as an environment secret.', 'لا تُدخل مفاتيح API هنا أبداً. يجب أن يكون الرابط خادمك الخاص (مثل Next.js API أو Supabase Edge Function) الذي يحفظ المفتاح كمتغير سري.')}</span></div>
-            <button type="button" class="btn btn-ghost btn-sm" data-clearlog>${L('Clear usage log', 'مسح سجل الاستخدام')}</button></form></div>`;
-    }
-    draw();
-    body.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; const ai = S.settings().ai;
-      S.saveSettings({ ai: { ...ai, provider: f.provider.value, endpoint: f.endpoint.value.trim(), model: f.model.value.trim(), dailyLimit: Math.max(1, +f.dailyLimit.value), services: Object.fromEntries(Object.keys(NAMES).map((k) => [k, f['svc_' + k].checked])) } });
-      K.toast(L('AI settings saved', 'تم حفظ الإعدادات')); draw(); });
-    body.addEventListener('click', async (e) => { if (e.target.closest('[data-clearlog]') && await K.confirmDialog(L('Clear the AI usage log and counters?', 'مسح سجل وعدادات الاستخدام؟'), { okText: L('Clear', 'مسح') })) { S.db.aiLog = []; S.db.aiUsage = {}; S.save(); draw(); } });
-  }
-
   /* ---------------- router ---------------- */
   const PAGES = {
     'admin-dashboard': [dashboard, 'Dashboard', 'لوحة التحكم'], 'admin-products': [products, 'Products', 'المنتجات'], 'admin-orders': [orders, 'Orders', 'الطلبات'],
     'admin-customers': [customers, 'Customers', 'العملاء'], 'admin-referrals': [referrals, 'Referrals', 'الإحالات'], 'admin-rewards': [loyaltyPage, 'Loyalty points', 'نقاط الولاء'],
     'admin-stickers': [stickersPage, 'Stickers', 'الملصقات'], 'admin-pricing': [pricingPage, 'Pricing settings', 'إعدادات الأسعار'],
     'admin-wallet': [wallet, 'Wallets', 'المحافظ'], 'admin-production': [production, 'Production', 'الإنتاج'], 'admin-analytics': [analytics, 'Analytics', 'التحليلات'],
-    'admin-settings': [settings, 'Settings', 'الإعدادات'], 'admin-ai': [aiManagement, 'AI Management', 'إدارة الذكاء الاصطناعي']
+    'admin-settings': [settings, 'Settings', 'الإعدادات']
   };
   K.admin = { shell, barChart, donut, hbars, orderModal };
   if (PAGES[page]) K.ready(() => { const [fn, en, ar] = PAGES[page]; document.title = L(en, ar) + ' — KYLZ Admin'; fn(shell({ nav: ADMIN_NAV, active: page, title: L(en, ar) })); });

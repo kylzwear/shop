@@ -48,7 +48,7 @@
 
   function bindOptions(box, rerender) {
     box.addEventListener('click', (e) => {
-      if (e.target.closest('[data-apply-ref]')) { S.cart.setOpt({ refCode: $('[data-ref]', box).value.trim().toUpperCase() }); rerender(); }
+      const ar = e.target.closest('[data-apply-ref]'); if (ar) { const code = $('[data-ref]', box).value.trim().toUpperCase(); ar.classList.add('is-loading'); S.referral.check(code).finally(() => { S.cart.setOpt({ refCode: code }); rerender(); }); }
       if (e.target.closest('[data-max]')) { S.cart.setOpt({ points: 1e9 }); rerender(); }
     });
     box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('[data-ref]')) { e.preventDefault(); e.target.nextElementSibling.click(); } });
@@ -138,7 +138,6 @@
         </div>
         <p class="field-err" data-err></p>
         <button class="btn btn-primary btn-lg" data-place>${L('Place order', 'تأكيد الطلب')} · <span data-total></span></button>
-        <p class="muted small">${L('Demo store: this order is a test and will not be fulfilled.', 'متجر تجريبي: هذا الطلب للاختبار ولن يتم تنفيذه.')}</p>
       </form>
       <aside class="summary" data-summary></aside></div></div>`;
     const form = $('[data-form]');
@@ -158,17 +157,19 @@
       ['name', 'phone', 'area', 'address'].forEach((n) => { const v = form[n].value.trim(); const invalid = !v || (n === 'phone' && !/^(\+?962|0)?7[789]\d{7}$/.test(v.replace(/[\s-]/g, ''))); form[n].classList.toggle('invalid', invalid); if (invalid) bad.push(n); });
       if (bad.length) { $('[data-err]').textContent = bad.includes('phone') ? L('Check the highlighted fields. Phone should be a Jordanian mobile, e.g. 0791234567.', 'تحقق من الحقول المحددة. يجب أن يكون الرقم أردنياً، مثل 0791234567.') : L('Please complete the highlighted fields.', 'يرجى تعبئة الحقول المحددة.'); form.querySelector('.invalid')?.focus(); return; }
       $('[data-err]').textContent = '';
-      const btn = $('[data-place]'); btn.classList.add('is-loading');
-      setTimeout(() => {
-        const res = S.placeOrder({ name: form.name.value.trim(), phone: form.phone.value.trim(), email: form.email?.value || '', city: form.city.value, area: form.area.value.trim(), address: form.address.value.trim() }, 'cod', form.notes.value.trim());
-        btn.classList.remove('is-loading');
+      const btn = $('[data-place]'); if (btn.classList.contains('is-loading')) return; btn.classList.add('is-loading'); btn.disabled = true;
+      (async () => {
+        const res = await S.placeOrder({ name: form.name.value.trim(), phone: form.phone.value.trim(), email: form.email?.value || '', city: form.city.value, area: form.area.value.trim(), address: form.address.value.trim() }, 'cod', form.notes.value.trim());
+        btn.classList.remove('is-loading'); btn.disabled = false;
         if (!res.ok) {
           $('[data-err]').textContent = { delivery: L('The store hasn’t set its delivery fee yet, so orders can’t be placed.', 'لم يحدد المتجر رسوم التوصيل بعد، لذلك لا يمكن إتمام الطلب.'), sticker: L(`“${res.item?.errors?.[0]?.name || ''}” is no longer available. Update your bag and try again.`, `"${res.item?.errors?.[0]?.name || ''}" لم يعد متاحاً. عدّل السلة وحاول مجدداً.`),
-            stock: L(`Sorry, ${tr(res.item || {}, 'name')} (${res.item?.size}) just sold out.`, `عذراً، ${tr(res.item || {}, 'name')} (${res.item?.size}) نفد للتو.`) }[res.error] || L('Could not place the order.', 'تعذّر تأكيد الطلب.');
+            stock: L(`Sorry, ${tr(res.item || {}, 'name')} (${res.item?.size || ''}) just sold out.`, `عذراً، ${tr(res.item || {}, 'name')} (${res.item?.size || ''}) نفد للتو.`),
+            price: L(`Prices changed — the new total is ${money(res.total)}. Check the summary and place the order again.`, `تغيّرت الأسعار — الإجمالي الجديد ${money(res.total)}. راجع الملخص وأكد الطلب مجدداً.`),
+            shipping: L('Check the delivery details — the phone must be a Jordanian mobile and the city from the list.', 'تحقق من بيانات التوصيل — يجب أن يكون الرقم أردنياً والمدينة من القائمة.') }[res.error] || L('Could not place the order. Please try again.', 'تعذّر تأكيد الطلب. حاول مجدداً.');
           renderSummary(); return;
         }
         K.bumpCart(); location.href = url('checkout.html?success=' + res.order.id);
-      }, 700);
+      })();
     });
   }
 
@@ -188,7 +189,6 @@
         ${o.items.some((i) => i.type === 'custom') ? `<div class="hint-box info" style="margin-top:14px">${icon('factory')}<span>${L('Your custom design was sent to our production team. Printing takes 3–5 working days.', 'تم إرسال تصميمك لفريق الإنتاج. تستغرق الطباعة 3–5 أيام عمل.')}</span></div>` : ''}
       </div>
       <div class="row" style="justify-content:center">${user ? `<a class="btn btn-primary" href="${url('orders.html?id=' + o.id)}">${L('Track order', 'تتبع الطلب')}</a>` : `<a class="btn btn-primary" href="${url('account.html?tab=register')}">${L('Create an account to earn points', 'أنشئ حساباً لتكسب النقاط')}</a>`}<a class="btn btn-ghost" href="${url('shop.html')}">${L('Keep shopping', 'متابعة التسوق')}</a></div>
-      <p class="muted small" style="margin-top:20px">${L('Demo tip: in Admin → Orders, move this order to “Delivered” — points and referral rewards are granted at that step.', 'نصيحة تجريبية: من الإدارة ← الطلبات حوّل الطلب إلى "تم التوصيل" — تُمنح النقاط ومكافآت الإحالة عند هذه الخطوة.')} <a class="link" href="${url('admin-orders.html?id=' + o.id)}">${L('Open in admin', 'افتح في الإدارة')}</a></p>
     </div></div>`;
   }
 

@@ -20,7 +20,7 @@
     const link = location.href.split('referrals.html')[0] + 'account.html?tab=register&ref=' + encodeURIComponent(u.referralCode);
     const msg = L(`Get ${R.newCustomerDiscountPct}% off your first KYLZ WEAR hoodie with my code ${u.referralCode} → ${link}`, `احصل على خصم ${R.newCustomerDiscountPct}% على أول هودي من KYLZ WEAR بكودي ${u.referralCode} ← ${link}`);
     const myOrders = S.ordersFor(u.id).filter((o) => o.status !== 'cancelled').length;
-    const referrer = u.referredBy ? S.customer(u.referredBy) : null;
+    const referrer = u.referredBy ? (S.customer(u.referredBy) || { name: L('a KYLZ member', 'عضو في KYLZ'), referralCode: '✓' }) : null;
     const history = S.ledger.walletTx(u.id).filter((t) => t.type === 'referral' || (t.type === 'reversal' && /Referral/.test(t.note)));
     K.acct.shell('referrals', L('Refer a friend', 'ادعُ صديقاً'), L(`Give ${R.newCustomerDiscountPct}%, get ${R.referrerReward} JOD.`, `أعطِ ${R.newCustomerDiscountPct}% واحصل على ${R.referrerReward} دينار.`), `
       ${!R.enabled ? `<div class="hint-box" style="margin-bottom:18px">${icon('alert')}<span>${L('The referral programme is paused by the store right now.', 'برنامج الإحالة متوقف حالياً من المتجر.')}</span></div>` : ''}
@@ -46,15 +46,13 @@
         <div class="card"><h3>${L('Referral activity', 'سجل عمليات الإحالة')}</h3>${history.length ? history.map((t) => `<div class="row between" style="padding:8px 0;border-bottom:1px solid var(--line)"><div><div class="small">${esc(t.note)}</div><div class="muted small">${K.date(t.createdAt, true)}</div></div><b class="${t.amount >= 0 ? 'amt-pos' : 'amt-neg'}">${t.amount >= 0 ? '+' : '−'}${money(Math.abs(t.amount))}</b></div>`).join('') : `<p class="muted small">${L('Rewards will be logged here.', 'ستُسجل المكافآت هنا.')}</p>`}</div>
         <div class="card"><h3>${L('Were you referred?', 'هل دعاك أحد؟')}</h3>
           ${referrer ? `<p class="muted">${L('You were referred by', 'تمت دعوتك من قِبل')} <b>${esc(mask(referrer.name))}</b> (${esc(referrer.referralCode)}).</p>` : myOrders ? `<p class="muted">${L('Referral codes can only be added before your first order.', 'يمكن إضافة كود الإحالة قبل طلبك الأول فقط.')}</p>` :
-          `<form class="input-group" data-enter><input class="input" name="code" placeholder="${L('Friend’s code', 'كود صديقك')}" style="text-transform:uppercase"><button class="btn btn-primary">${L('Apply', 'تطبيق')}</button></form><p class="muted small" style="margin-top:8px">${L(`You’ll get ${R.newCustomerDiscountPct}% off your first order.`, `ستحصل على خصم ${R.newCustomerDiscountPct}% على طلبك الأول.`)}</p>`}</div></div>
-      <div class="hint-box" style="margin-top:20px">${icon('shield')}<span>${L('Demo note: in production the server checks each referral once, blocks self-referrals and duplicate accounts, and reverses rewards on cancellations.', 'ملاحظة تجريبية: في المنصة الحقيقية يتحقق الخادم من كل إحالة مرة واحدة، ويمنع الإحالة الذاتية والحسابات المكررة، ويعكس المكافآت عند الإلغاء.')}</span></div>`);
+          `<form class="input-group" data-enter><input class="input" name="code" placeholder="${L('Friend’s code', 'كود صديقك')}" style="text-transform:uppercase"><button class="btn btn-primary">${L('Apply', 'تطبيق')}</button></form><p class="muted small" style="margin-top:8px">${L(`You’ll get ${R.newCustomerDiscountPct}% off your first order.`, `ستحصل على خصم ${R.newCustomerDiscountPct}% على طلبك الأول.`)}</p>`}</div></div>`);
     $('[data-share]')?.addEventListener('click', () => { if (navigator.share) navigator.share({ title: 'KYLZ WEAR', text: msg, url: link }).catch(() => {}); else { navigator.clipboard?.writeText(msg); K.toast(L('Share message copied', 'تم نسخ رسالة المشاركة')); } });
-    $('[data-enter]')?.addEventListener('submit', (e) => {
-      e.preventDefault(); const code = e.target.code.value.trim(); const owner = S.referral.findByCode(code);
-      if (!owner) { e.target.code.classList.add('invalid'); K.toast(L('That code doesn’t exist.', 'هذا الكود غير موجود.'), 'error'); return; }
-      if (owner.id === u.id) { K.toast(L('You can’t refer yourself.', 'لا يمكنك إحالة نفسك.'), 'error'); return; }
-      S.auth.update({ referredBy: owner.id });
-      S.db.referrals.push({ id: S.uid('rf'), referrerId: owner.id, referredId: u.id, status: 'pending', orderId: null, reward: R.referrerReward, createdAt: S.now(), completedAt: null }); S.save();
+    $('[data-enter]')?.addEventListener('submit', async (e) => {
+      e.preventDefault(); const code = e.target.code.value.trim(); if (!code) return;
+      const r = await S.referral.apply(code).catch(() => 'error');
+      const msgs = { invalid: L('That code doesn’t exist.', 'هذا الكود غير موجود.'), own: L('You can’t refer yourself.', 'لا يمكنك إحالة نفسك.'), already: L('You already have a referral.', 'لديك إحالة مسبقاً.'), notfirst: L('Referral codes only work before your first order.', 'كود الإحالة يعمل قبل طلبك الأول فقط.') };
+      if (r !== 'ok') { e.target.code.classList.add('invalid'); K.toast(msgs[r] || L('Could not apply the code.', 'تعذّر تطبيق الكود.'), 'error'); return; }
       K.toast(L('Referral added — your first-order discount is ready.', 'تمت إضافة الإحالة — خصم طلبك الأول جاهز.')); render();
     });
   }

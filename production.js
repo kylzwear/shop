@@ -72,7 +72,7 @@
             <figure><div>${back}</div><figcaption class="muted small center">${L('Back mockup', 'صورة الخلف')}</figcaption></figure>
             ${d.printFront ? `<figure><div class="checker"><img src="${d.printFront}" alt=""></div><a class="btn btn-ghost btn-xs" download="${j.id}-front-print.png" href="${d.printFront}">${icon('download')} ${L('Front print file', 'ملف طباعة الأمام')}</a></figure>` : ''}
             ${d.printBack ? `<figure><div class="checker"><img src="${d.printBack}" alt=""></div><a class="btn btn-ghost btn-xs" download="${j.id}-back-print.png" href="${d.printBack}">${icon('download')} ${L('Back print file', 'ملف طباعة الخلف')}</a></figure>` : ''}
-            ${!d.printFront ? `<p class="muted small" style="grid-column:1/-1">${L('Seeded demo job — the print file is generated from the order text:', 'مهمة تجريبية — ملف الطباعة مولّد من نص الطلب:')} <b style="color:${esc(ink)}">${esc(d.spec?.text || '—')}</b></p>` : ''}
+            ${!d.printFront ? `<p class="muted small" style="grid-column:1/-1">${L('No print file saved — the print is generated from the order text:', 'لا يوجد ملف طباعة محفوظ — الطباعة مولّدة من نص الطلب:')} <b style="color:${esc(ink)}">${esc(d.spec?.text || '—')}</b></p>` : ''}
           </div></div>
           <div class="card"><h3>${L('Print instructions', 'تعليمات الطباعة')}</h3><ol style="margin:0;padding-inline-start:20px;display:grid;gap:8px">${instructions.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
         </div>

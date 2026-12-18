@@ -531,38 +531,13 @@
     });
   }
 
-  /* ================= AI MANAGEMENT ================= */
-  function aiManagement(body) {
-    const NAMES = { assistant: L('Design Assistant', 'مساعد التصميم'), generator: L('Design Generator', 'مولّد التصاميم'), shopping: L('Shopping Assistant', 'مساعد التسوق'), critic: L('Design Critic', 'ناقد التصميم') };
-    function draw() {
-      const ai = S.settings().ai; const U = S.db.aiUsage; const today = new Date().toISOString().slice(0, 10);
-      body.innerHTML = `<div class="kpis">${Object.keys(NAMES).map((k) => `<div class="stat"><span class="k">${esc(NAMES[k])}</span><span class="v">${U[k] || 0}</span><span class="d ${ai.services[k] ? '' : 'down'}">${ai.services[k] ? L('Enabled', 'مفعّل') : L('Disabled', 'معطّل')}</span></div>`).join('')}</div>
-        <div class="a-grid"><div class="stack"><div class="card"><div class="card-head"><h3>${L('Usage by service', 'الاستخدام حسب الخدمة')}</h3><span class="muted small">${S.db.aiLog.filter((x) => x.at.slice(0, 10) === today).length} / ${ai.dailyLimit} ${L('today', 'اليوم')}</span></div>${barChart(Object.keys(NAMES).map((k) => ({ label: NAMES[k], short: NAMES[k].split(' ')[0], value: U[k] || 0 })), { h: 200 })}</div>
-          <div class="card"><div class="card-head"><h3>${L('Recent requests', 'آخر الطلبات')}</h3></div>${S.db.aiLog.length ? `<div class="table-wrap" style="border:0;max-height:340px"><table class="table"><thead><tr><th>${L('Time', 'الوقت')}</th><th>${L('Service', 'الخدمة')}</th><th>${L('Input', 'المدخل')}</th></tr></thead><tbody>${S.db.aiLog.slice(0, 40).map((x) => `<tr><td class="muted small">${K.date(x.at, true)}</td><td>${esc(NAMES[x.service] || x.service)}</td><td class="small">${esc(x.q)}</td></tr>`).join('')}</tbody></table></div>` : `<p class="muted">—</p>`}</div></div>
-          <form class="card stack" data-ai><h3 style="margin:0">${L('Configuration', 'الإعدادات')}</h3>
-            ${Object.keys(NAMES).map((k) => `<label class="set-row"><span>${esc(NAMES[k])}</span><span class="switch"><input type="checkbox" name="svc_${k}" ${ai.services[k] ? 'checked' : ''}><span></span></span></label>`).join('')}
-            <label class="field"><span>${L('Provider', 'المزوّد')}</span><select class="select" name="provider"><option value="mock" ${ai.provider === 'mock' ? 'selected' : ''}>${L('Demo (local mock replies)', 'تجريبي (ردود محلية)')}</option><option value="live" ${ai.provider === 'live' ? 'selected' : ''}>${L('Live (via your backend endpoint)', 'حقيقي (عبر خادمك)')}</option></select></label>
-            <label class="field"><span>${L('Backend endpoint', 'رابط الخادم')}</span><input class="input mono" name="endpoint" value="${esc(ai.endpoint)}"></label>
-            <label class="field"><span>${L('Model name (sent to backend)', 'اسم النموذج')}</span><input class="input" name="model" value="${esc(ai.model)}"></label>
-            <label class="field"><span>${L('Daily request limit', 'الحد اليومي للطلبات')}</span><input class="input" type="number" min="1" name="dailyLimit" value="${ai.dailyLimit}"></label>
-            <button class="btn btn-primary">${L('Save AI settings', 'حفظ الإعدادات')}</button>
-            <div class="hint-box">${icon('shield')}<span>${L('API keys are never entered here. The live endpoint must be your own server (e.g. Next.js API route or Supabase Edge Function) that stores the key as an environment secret.', 'لا تُدخل مفاتيح API هنا أبداً. يجب أن يكون الرابط خادمك الخاص (مثل Next.js API أو Supabase Edge Function) الذي يحفظ المفتاح كمتغير سري.')}</span></div>
-            <button type="button" class="btn btn-ghost btn-sm" data-clearlog>${L('Clear usage log', 'مسح سجل الاستخدام')}</button></form></div>`;
-    }
-    draw();
-    body.addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; const ai = S.settings().ai;
-      S.saveSettings({ ai: { ...ai, provider: f.provider.value, endpoint: f.endpoint.value.trim(), model: f.model.value.trim(), dailyLimit: Math.max(1, +f.dailyLimit.value), services: Object.fromEntries(Object.keys(NAMES).map((k) => [k, f['svc_' + k].checked])) } });
-      K.toast(L('AI settings saved', 'تم حفظ الإعدادات')); draw(); });
-    body.addEventListener('click', async (e) => { if (e.target.closest('[data-clearlog]') && await K.confirmDialog(L('Clear the AI usage log and counters?', 'مسح سجل وعدادات الاستخدام؟'), { okText: L('Clear', 'مسح') })) { S.db.aiLog = []; S.db.aiUsage = {}; S.save(); draw(); } });
-  }
-
   /* ---------------- router ---------------- */
   const PAGES = {
     'admin-dashboard': [dashboard, 'Dashboard', 'لوحة التحكم'], 'admin-products': [products, 'Products', 'المنتجات'], 'admin-orders': [orders, 'Orders', 'الطلبات'],
     'admin-customers': [customers, 'Customers', 'العملاء'], 'admin-referrals': [referrals, 'Referrals', 'الإحالات'], 'admin-rewards': [loyaltyPage, 'Loyalty points', 'نقاط الولاء'],
     'admin-stickers': [stickersPage, 'Stickers', 'الملصقات'], 'admin-pricing': [pricingPage, 'Pricing settings', 'إعدادات الأسعار'],
     'admin-wallet': [wallet, 'Wallets', 'المحافظ'], 'admin-production': [production, 'Production', 'الإنتاج'], 'admin-analytics': [analytics, 'Analytics', 'التحليلات'],
-    'admin-settings': [settings, 'Settings', 'الإعدادات'], 'admin-ai': [aiManagement, 'AI Management', 'إدارة الذكاء الاصطناعي']
+    'admin-settings': [settings, 'Settings', 'الإعدادات']
   };
   K.admin = { shell, barChart, donut, hbars, orderModal };
   if (PAGES[page]) K.ready(() => { const [fn, en, ar] = PAGES[page]; document.title = L(en, ar) + ' — KYLZ Admin'; fn(shell({ nav: ADMIN_NAV, active: page, title: L(en, ar) })); });

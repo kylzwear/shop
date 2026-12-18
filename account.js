@@ -19,7 +19,7 @@
       <div class="container acct-layout"><nav class="acct-nav"><div class="acct-user"><div class="avatar">${esc(initials(u.name))}</div><div><b>${esc(u.name)}</b><div class="muted small">${esc(u.email)}</div></div></div>
         ${NAV.map(([k, h, ic, en, ar]) => `<a href="${url(h)}" class="${k === active ? 'active' : ''}">${icon(ic)} ${L(en, ar)}</a>`).join('')}
         <a href="#" data-logout>${icon('logout')} ${L('Sign out', 'تسجيل الخروج')}</a></nav><div data-acct>${inner}</div></div>`;
-    $('[data-logout]').addEventListener('click', async (e) => { e.preventDefault(); if (await K.confirmDialog(L('Sign out of your account on this device?', 'تسجيل الخروج من حسابك على هذا الجهاز؟'), { okText: L('Sign out', 'خروج') })) { S.auth.logout(); location.href = url('account.html'); } });
+    $('[data-logout]').addEventListener('click', async (e) => { e.preventDefault(); if (await K.confirmDialog(L('Sign out of your account on this device?', 'تسجيل الخروج من حسابك على هذا الجهاز؟'), { okText: L('Sign out', 'خروج') })) { await S.auth.logout(); location.href = url('account.html'); } });
   }
 
   /* ---------- auth gate ---------- */
@@ -34,12 +34,11 @@
         ${reason ? `<div class="hint-box info">${icon('info')}<span>${esc(reason)}</span></div>` : ''}
         <div class="tabs"><button class="tab ${tab === 'login' ? 'on' : ''}" data-t="login">${L('Sign in', 'تسجيل الدخول')}</button><button class="tab ${tab === 'register' ? 'on' : ''}" data-t="register">${L('Create account', 'إنشاء حساب')}</button></div>
         <form class="stack ${tab === 'login' ? '' : 'hide'}" data-login novalidate>
-          <label class="field"><span>${L('Email', 'البريد الإلكتروني')}</span><input class="input" name="email" type="email" value="lina@kylz.demo" autocomplete="username" required></label>
-          <label class="field"><span>${L('Password', 'كلمة المرور')}</span><input class="input" name="password" type="password" value="demo123" autocomplete="current-password" required></label>
+          <label class="field"><span>${L('Email', 'البريد الإلكتروني')}</span><input class="input" name="email" type="email" autocomplete="username" required></label>
+          <label class="field"><span>${L('Password', 'كلمة المرور')}</span><input class="input" name="password" type="password" autocomplete="current-password" required></label>
           <p class="field-err" data-err></p>
           <button class="btn btn-primary btn-lg">${L('Sign in', 'تسجيل الدخول')}</button>
           <button type="button" class="link small" style="background:none;border:0" data-forgot>${L('Forgot password?', 'نسيت كلمة المرور؟')}</button>
-          <div class="hint-box">${icon('alert')}<span>${L('Demo login is pre-filled (lina@kylz.demo / demo123). Other demo customers: omar@, sara@, yazan@ … all with demo123. Real sign-in needs a backend.', 'بيانات الدخول التجريبية معبأة مسبقاً (lina@kylz.demo / demo123). عملاء آخرون: omar@ و sara@ و yazan@ … وكلهم بكلمة demo123. تسجيل الدخول الحقيقي يحتاج خادم.')}</span></div>
         </form>
         <form class="stack ${tab === 'register' ? '' : 'hide'}" data-register novalidate>
           <label class="field"><span>${L('Full name', 'الاسم الكامل')}</span><input class="input" name="name" required autocomplete="name"></label>
@@ -50,29 +49,49 @@
           <label class="field"><span>${L('Referral code (optional)', 'كود الإحالة (اختياري)')}</span><input class="input" name="ref" value="${esc(K.qs('ref') || '')}" placeholder="LINA-7Q2" style="text-transform:uppercase"><small class="muted">${L(`Get ${st.pricing.newCustomerDiscount.pct}% off your first order.`, `احصل على خصم ${st.pricing.newCustomerDiscount.pct}% على طلبك الأول.`)}</small></label>
           <p class="field-err" data-err></p>
           <button class="btn btn-primary btn-lg">${L('Create account', 'إنشاء الحساب')}</button>
-          <p class="muted small">${L('Demo: your account is stored only in this browser.', 'تجريبي: حسابك محفوظ في هذا المتصفح فقط.')}</p>
         </form>
       </div></div></div>`;
     const next = () => { const n = K.qs('next'); location.href = url(n === 'cart' ? 'cart.html' : n === 'checkout' ? 'checkout.html' : n ? n + '.html' : 'account.html'); };
     root().addEventListener('click', (e) => {
       const t = e.target.closest('[data-t]'); if (t) { $$('[data-t]').forEach((b) => b.classList.toggle('on', b === t)); $('[data-login]').classList.toggle('hide', t.dataset.t !== 'login'); $('[data-register]').classList.toggle('hide', t.dataset.t !== 'register'); }
-      if (e.target.closest('[data-forgot]')) K.toast(L('Demo: password reset emails need a backend (e.g. Supabase Auth).', 'تجريبي: إعادة تعيين كلمة المرور تحتاج خادماً (مثل Supabase Auth).'), 'info');
+      if (e.target.closest('[data-forgot]')) forgot($('[data-login]').email.value.trim());
     });
-    $('[data-login]').addEventListener('submit', (e) => {
-      e.preventDefault(); const f = e.target; const btn = f.querySelector('.btn-primary'); btn.classList.add('is-loading');
-      setTimeout(() => { const r = S.auth.login(f.email.value, f.password.value); btn.classList.remove('is-loading');
-        if (!r.ok) { $('[data-err]', f).textContent = L('Email or password is incorrect.', 'البريد أو كلمة المرور غير صحيحة.'); f.password.classList.add('invalid'); return; }
-        K.toast(L('Welcome back, ', 'أهلاً بعودتك، ') + r.user.name.split(' ')[0]); setTimeout(next, 400); }, 500);
+    $('[data-login]').addEventListener('submit', async (e) => {
+      e.preventDefault(); const f = e.target; const btn = f.querySelector('.btn-primary'); if (btn.classList.contains('is-loading')) return; btn.classList.add('is-loading');
+      const r = await S.auth.login(f.email.value, f.password.value).catch((er) => ({ ok: false, error: 'other', message: String(er) })); btn.classList.remove('is-loading');
+      if (!r.ok) { $('[data-err]', f).textContent = authMsg(r); f.password.classList.add('invalid'); return; }
+      K.toast(L('Welcome back, ', 'أهلاً بعودتك، ') + r.user.name.split(' ')[0]); setTimeout(next, 400);
     });
-    $('[data-register]').addEventListener('submit', (e) => {
+    $('[data-register]').addEventListener('submit', async (e) => {
       e.preventDefault(); const f = e.target; const err = $('[data-err]', f); let bad = false;
       [['name', (v) => v.trim().length > 1], ['email', (v) => /^\S+@\S+\.\S+$/.test(v)], ['password', (v) => v.length >= 6]].forEach(([n, ok]) => { const b = !ok(f[n].value); f[n].classList.toggle('invalid', b); if (b) bad = true; });
       if (bad) { err.textContent = L('Please fix the highlighted fields.', 'يرجى تصحيح الحقول المحددة.'); return; }
-      const r = S.auth.register({ name: f.name.value.trim(), email: f.email.value.trim(), password: f.password.value, phone: f.phone.value.trim(), city: f.city.value, refCode: f.ref.value.trim() });
-      if (!r.ok) { err.textContent = r.error === 'exists' ? L('An account with this email already exists.', 'يوجد حساب بهذا البريد مسبقاً.') : L('That referral code doesn’t exist.', 'كود الإحالة غير موجود.'); if (r.error === 'badref') f.ref.classList.add('invalid'); return; }
+      const btn = f.querySelector('.btn-primary'); if (btn.classList.contains('is-loading')) return; btn.classList.add('is-loading'); err.textContent = '';
+      const r = await S.auth.register({ name: f.name.value.trim(), email: f.email.value.trim(), password: f.password.value, phone: f.phone.value.trim(), city: f.city.value, refCode: f.ref.value.trim() }).catch((er) => ({ ok: false, error: 'other', message: String(er) }));
+      btn.classList.remove('is-loading');
+      if (!r.ok) { err.textContent = r.error === 'badref' ? L('That referral code doesn’t exist.', 'كود الإحالة غير موجود.') : authMsg(r); if (r.error === 'badref') f.ref.classList.add('invalid'); return; }
+      if (r.needsConfirm) { f.innerHTML = `<div class="hint-box info">${icon('mail')}<span>${L(`We sent a confirmation link to ${esc(f.email.value.trim())}. Open it to activate your account, then sign in.`, `أرسلنا رابط تأكيد إلى ${esc(f.email.value.trim())}. افتحه لتفعيل حسابك ثم سجّل الدخول.`)}</span></div>`; return; }
       K.toast(L('Account created — welcome to KYLZ!', 'تم إنشاء الحساب — أهلاً بك في KYLZ!')); setTimeout(next, 500);
     });
   }
+  function authMsg(r) {
+    return { invalid: L('Email or password is incorrect.', 'البريد أو كلمة المرور غير صحيحة.'), unconfirmed: L('Please confirm your email first — check your inbox for the link.', 'يرجى تأكيد بريدك أولاً — تفقد رسالة التأكيد في بريدك.'),
+      exists: L('An account with this email already exists.', 'يوجد حساب بهذا البريد مسبقاً.'), rate: L('Too many attempts. Please wait a few minutes and try again.', 'محاولات كثيرة. انتظر بضع دقائق وحاول مجدداً.'),
+      weak: L('Choose a stronger password (at least 6 characters).', 'اختر كلمة مرور أقوى (6 أحرف على الأقل).') }[r.error] || (r.message || L('Something went wrong. Try again.', 'حدث خطأ. حاول مجدداً.'));
+  }
+  function forgot(prefill) {
+    const m = K.modal({ title: L('Reset your password', 'إعادة تعيين كلمة المرور'), size: 'sm', body: `<form class="stack" data-fp><label class="field"><span>${L('Email', 'البريد الإلكتروني')}</span><input class="input" name="email" type="email" value="${esc(prefill || '')}" required></label><p class="field-err" data-e></p></form>`,
+      footer: `<button class="btn btn-ghost" data-close>${L('Cancel', 'إلغاء')}</button><button class="btn btn-primary" data-ok>${L('Send link', 'أرسل الرابط')}</button>` });
+    $('[data-ok]', m.el).onclick = async () => { const em = $('[data-fp]', m.el).email.value.trim(); if (!/^\S+@\S+\.\S+$/.test(em)) { $('[data-e]', m.el).textContent = L('Enter a valid email.', 'أدخل بريداً صحيحاً.'); return; }
+      const r = await S.auth.resetPassword(em); if (!r.ok) { $('[data-e]', m.el).textContent = authMsg(r); return; } m.close(); K.toast(L('If that email has an account, a reset link is on its way.', 'إذا كان للبريد حساب، فسيصلك رابط إعادة التعيين.')); };
+  }
+  function newPassword() {
+    const m = K.modal({ title: L('Choose a new password', 'اختر كلمة مرور جديدة'), size: 'sm', body: `<form class="stack" data-np><input class="input" type="password" name="p1" minlength="6" autocomplete="new-password" placeholder="${L('New password', 'كلمة المرور الجديدة')}"><p class="field-err" data-e></p></form>`,
+      footer: `<button class="btn btn-primary" data-ok>${L('Save password', 'حفظ كلمة المرور')}</button>` });
+    $('[data-ok]', m.el).onclick = async () => { const v = $('[data-np]', m.el).p1.value; if (v.length < 6) { $('[data-e]', m.el).textContent = L('Use at least 6 characters.', 'استخدم 6 أحرف على الأقل.'); return; }
+      const r = await S.auth.setPassword(v); if (!r.ok) { $('[data-e]', m.el).textContent = authMsg(r); return; } m.close(); K.toast(L('Password updated', 'تم تحديث كلمة المرور')); setTimeout(() => location.replace(url('account.html')), 500); };
+  }
+  S.auth.onRecovery(() => K.ready(newPassword));
   function requireUser(reason) { const u = S.auth.current(); if (!u) { authPage(reason); return null; } return u; }
 
   /* ---------- overview ---------- */
@@ -99,10 +118,10 @@
           <div class="card"><div class="card-head"><h3>${L('Recent orders', 'آخر الطلبات')}</h3><a class="link small" href="${url('orders.html')}">${L('View all', 'عرض الكل')}</a></div>
             ${orders.length ? orders.slice(0, 3).map((o) => `<a class="row between" href="${url('orders.html?id=' + o.id)}" style="padding:10px 0;border-bottom:1px solid var(--line)"><div><b class="mono">${o.id}</b><div class="muted small">${K.date(o.createdAt)} · ${o.items.length} ${L('items', 'قطع')}</div></div><div style="text-align:end">${K.badge(o.status)}<div class="small" style="margin-top:4px">${money(o.total)}</div></div></a>`).join('') : `<p class="muted">${L('No orders yet.', 'لا توجد طلبات بعد.')}</p>`}</div>
           <div class="card"><div class="card-head"><h3>${L('Your referral code', 'كود الإحالة الخاص بك')}</h3></div><div class="code-box"><b>${esc(u.referralCode)}</b><button class="btn btn-sm btn-light" data-copy="${esc(u.referralCode)}">${icon('copy')} ${L('Copy', 'نسخ')}</button></div></div>
-          <form class="card stack" data-pass><h3 style="margin:0">${L('Change password', 'تغيير كلمة المرور')}</h3><input class="input" type="password" name="p1" placeholder="${L('New password', 'كلمة المرور الجديدة')}" minlength="6" autocomplete="new-password"><button class="btn btn-ghost">${L('Update password', 'تحديث')}</button><p class="muted small" style="margin:0">${L('Demo only — never store real passwords in the browser.', 'تجريبي فقط — لا تُحفظ كلمات المرور الحقيقية في المتصفح.')}</p></form>
+          <form class="card stack" data-pass><h3 style="margin:0">${L('Change password', 'تغيير كلمة المرور')}</h3><input class="input" type="password" name="p1" placeholder="${L('New password', 'كلمة المرور الجديدة')}" minlength="6" autocomplete="new-password"><button class="btn btn-ghost">${L('Update password', 'تحديث')}</button></form>
         </div></div>`);
-    $('[data-profile]').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; if (!f.name.value.trim() || !/^\S+@\S+\.\S+$/.test(f.email.value)) { K.toast(L('Name and a valid email are required.', 'الاسم وبريد صحيح مطلوبان.'), 'error'); return; } S.auth.update({ name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), city: f.city.value, area: f.area.value.trim(), address: f.address.value.trim() }); K.toast(L('Profile saved', 'تم حفظ الملف الشخصي')); });
-    $('[data-pass]').addEventListener('submit', (e) => { e.preventDefault(); const v = e.target.p1.value; if (v.length < 6) { K.toast(L('Use at least 6 characters.', 'استخدم 6 أحرف على الأقل.'), 'error'); return; } S.auth.update({ password: v }); e.target.reset(); K.toast(L('Password updated', 'تم تحديث كلمة المرور')); });
+    $('[data-profile]').addEventListener('submit', (e) => { e.preventDefault(); const f = e.target; if (!f.name.value.trim() || !/^\S+@\S+\.\S+$/.test(f.email.value)) { K.toast(L('Name and a valid email are required.', 'الاسم وبريد صحيح مطلوبان.'), 'error'); return; } S.auth.update({ name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(), city: f.city.value, area: f.area.value.trim(), address: f.address.value.trim() }).then((r) => { if (!r.ok) { K.toast(r.message || L('Could not save', 'تعذّر الحفظ'), 'error'); return; } K.toast(r.emailPending ? L('Profile saved. Confirm the new email from the link we sent.', 'تم الحفظ. أكّد البريد الجديد من الرابط المرسل.') : L('Profile saved', 'تم حفظ الملف الشخصي')); }); });
+    $('[data-pass]').addEventListener('submit', (e) => { e.preventDefault(); const v = e.target.p1.value; if (v.length < 6) { K.toast(L('Use at least 6 characters.', 'استخدم 6 أحرف على الأقل.'), 'error'); return; } S.auth.setPassword(v).then((r) => { if (!r.ok) { K.toast(authMsg(r), 'error'); return; } e.target.reset(); K.toast(L('Password updated', 'تم تحديث كلمة المرور')); }); });
   }
 
   const breakdown = (o) => { const p = o.pricing; const row = (l, v, c) => `<div class="sum-row ${c || ''}"><span>${l}</span><span>${v}</span></div>`;
@@ -156,8 +175,8 @@
     const u = requireUser(L('Sign in to see your wallet.', 'سجّل الدخول لرؤية محفظتك.')); if (!u) return;
     const tx = S.ledger.walletTx(u.id); const bal = S.ledger.walletBalance(u.id); const st = S.settings();
     const sum = (type) => S.round(tx.filter((t) => t.type === type).reduce((s, t) => s + t.amount, 0));
-    const TYPES = { referral: ['Referral reward', 'مكافأة إحالة'], topup: ['Demo top-up', 'شحن تجريبي'], purchase: ['Used on order', 'استخدام في طلب'], reward: ['Reward', 'مكافأة'], adjustment: ['Adjustment', 'تسوية'], reversal: ['Reversal / refund', 'عكس / استرداد'] };
-    shell('wallet', L('Wallet', 'المحفظة'), L('Demo store credit — not real money.', 'رصيد متجر تجريبي — ليس مالاً حقيقياً.'), `
+    const TYPES = { referral: ['Referral reward', 'مكافأة إحالة'], topup: ['Top-up', 'شحن'], payout: ['Payout', 'صرف'], purchase: ['Used on order', 'استخدام في طلب'], reward: ['Reward', 'مكافأة'], adjustment: ['Adjustment', 'تسوية'], reversal: ['Reversal / refund', 'عكس / استرداد'] };
+    shell('wallet', L('Wallet', 'المحفظة'), L('Store credit you can use on orders.', 'رصيد متجر تستخدمه في طلباتك.'), `
       <div class="grid-2" style="align-items:stretch;margin-bottom:24px">
         <div class="balance-card"><span class="muted">${L('Available balance', 'الرصيد المتاح')}</span><div class="big">${money(bal)}</div>
           <p class="muted small">${L(`Use up to ${st.wallet.maxUsePct}% of any order at checkout.`, `استخدم حتى ${st.wallet.maxUsePct}% من أي طلب عند الدفع.`)}</p>
@@ -170,7 +189,7 @@
         </div></div>
       <div class="card-head"><h3>${L('Transactions', 'سجل المعاملات')}</h3><select class="select" data-ftype style="width:auto;height:38px"><option value="">${L('All types', 'كل الأنواع')}</option>${Object.entries(TYPES).map(([k, [en, ar]]) => `<option value="${k}">${L(en, ar)}</option>`).join('')}</select></div>
       <div data-tx></div>
-      <div class="hint-box" style="margin-top:18px">${icon('shield')}<span>${L('In the real platform, wallet balances are kept in a server-side ledger and can’t be changed from the browser.', 'في المنصة الحقيقية تُحفظ الأرصدة في سجل على الخادم ولا يمكن تعديلها من المتصفح.')}</span></div>`);
+`);
     const drawTx = (type) => { const rows = tx.filter((t) => !type || t.type === type);
       $('[data-tx]').innerHTML = rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>${L('Date', 'التاريخ')}</th><th>${L('Type', 'النوع')}</th><th>${L('Details', 'التفاصيل')}</th><th class="num">${L('Amount', 'المبلغ')}</th></tr></thead><tbody>${rows.map((t) => `<tr><td class="muted small">${K.date(t.createdAt, true)}</td><td>${esc(L(...(TYPES[t.type] || [t.type, t.type])))}</td><td>${esc(t.note)}</td><td class="num ${t.amount >= 0 ? 'amt-pos' : 'amt-neg'}">${t.amount >= 0 ? '+' : '−'}${money(Math.abs(t.amount))}</td></tr>`).join('')}</tbody></table></div>` : K.empty('wallet', L('No transactions yet', 'لا توجد معاملات بعد'), L('Referral rewards and refunds will appear here.', 'ستظهر هنا مكافآت الإحالة والمبالغ المستردة.')); };
     drawTx('');

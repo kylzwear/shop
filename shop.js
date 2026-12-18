@@ -34,7 +34,6 @@
       <div class="hero-visual photo-stage fade-up"><div class="dots-bg"></div>
         ${(() => { const ph = P.filter((x) => x.images); const pk = (i, v) => ph[i % ph.length] ? K.productArt(ph[i % ph.length], null, v) : ''; return `<div class="hv hv-3">${pk(1, 'back')}</div><div class="hv hv-2">${pk(2, 'front')}</div><div class="hv hv-1">${pk(0, 'front')}</div>`; })()}
         <div class="hero-tag t1">${icon('cube')}<span>${L('Preview it in 3D before you order', 'شاهده ثلاثي الأبعاد قبل الطلب')}</span></div>
-        <div class="hero-tag t2">${icon('sparkles')}<span>${L('AI design ideas', 'أفكار تصميم بالذكاء الاصطناعي')}</span></div>
       </div></div></section>
     <div class="marquee" aria-hidden="true"><div class="marquee-track">${ws}${ws}${ws}${ws}</div></div>
 
@@ -69,9 +68,6 @@
           .map(([ic, en, ar, den, dar]) => `<div class="feature">${icon(ic)}<h4>${L(en, ar)}</h4><p>${L(den, dar)}</p></div>`).join('')}
       </div></div></section>
 
-    <section class="section" style="padding-top:0"><div class="container">
-      <div class="section-head fade-up"><div><span class="eyebrow">${L('Reviews', 'آراء العملاء')}</span><h2>${L('Worn across Jordan', 'يرتديها الناس في كل الأردن')}</h2></div><span class="badge badge-warn">${L('Sample reviews — replace with real ones', 'آراء تجريبية — استبدلها بآراء حقيقية')}</span></div>
-      <div class="grid-3">${D.TESTIMONIALS.map((t) => `<figure class="quote fade-up" style="margin:0">${K.stars(t.rating)}<p>“${esc(L(t.en, t.ar))}”</p><footer><b>${esc(t.name)}</b><span>${esc(t.city)} · ${L('Verified buyer', 'مشترٍ موثّق')}</span></footer></figure>`).join('')}</div></div></section>
 
     <section class="section" style="padding-top:0"><div class="container"><div class="newsletter fade-up">
       <div><span class="eyebrow">${L('Newsletter', 'النشرة البريدية')}</span><h2>${L('Hear about drops before they sell out.', 'اعرف بالإصدارات قبل أن تنفد.')}</h2><p class="muted">${L('One email per drop. No spam.', 'رسالة واحدة لكل إصدار. بدون إزعاج.')}</p></div>
@@ -266,10 +262,12 @@
     root().addEventListener('input', (e) => { if (e.target.matches('[data-q]')) priceBox(); if (e.target.matches('[data-stk-q]')) { const id = e.target.dataset.stkQ; const x = S.stickers.get(id); sel.stickers[id] = Math.max(0, Math.min(x.maxQty || 5, parseInt(e.target.value, 10) || 0)); priceBox(); } });
     const rg = $('[data-grid]'); if (rg) K.bindProductCards(rg);
     function writeReview() {
-      const m = K.modal({ title: L('Write a review', 'اكتب تقييماً'), body: `<div class="stack"><label class="field"><span>${L('Rating', 'التقييم')}</span><select class="select" data-r>${[5, 4, 3, 2, 1].map((n) => `<option>${n}</option>`).join('')}</select></label><label class="field"><span>${L('Your review', 'تقييمك')}</span><textarea class="textarea" data-t required></textarea></label><p class="muted small">${L('Demo: reviews are shown only in this session.', 'تجريبي: التقييم يظهر في هذه الجلسة فقط.')}</p></div>`,
+      const m = K.modal({ title: L('Write a review', 'اكتب تقييماً'), body: `<div class="stack"><label class="field"><span>${L('Rating', 'التقييم')}</span><select class="select" data-r>${[5, 4, 3, 2, 1].map((n) => `<option>${n}</option>`).join('')}</select></label><label class="field"><span>${L('Your review', 'تقييمك')}</span><textarea class="textarea" data-t required></textarea></label><p class="muted small">${L('Reviews are checked by the store before they appear.', 'تُراجع التقييمات من المتجر قبل نشرها.')}</p></div>`,
         footer: `<button class="btn btn-ghost" data-close>${L('Cancel', 'إلغاء')}</button><button class="btn btn-primary" data-send>${L('Post review', 'نشر')}</button>` });
-      m.el.querySelector('[data-send]').onclick = () => { const txt = m.el.querySelector('[data-t]').value.trim(); if (!txt) { m.el.querySelector('[data-t]').classList.add('invalid'); return; } const u = S.auth.current();
-        $('[data-reviews]').insertAdjacentHTML('afterbegin', `<div class="review"><div class="review-head"><b>${esc(u ? u.name : L('You', 'أنت'))}</b><span class="muted small">${L('Just now', 'الآن')}</span></div>${K.stars(+m.el.querySelector('[data-r]').value)}<p style="margin-top:8px">${esc(txt)}</p></div>`); m.close(); K.toast(L('Thanks for the review!', 'شكراً على تقييمك!')); };
+      m.el.querySelector('[data-send]').onclick = () => { const txt = m.el.querySelector('[data-t]').value.trim(); if (!txt) { m.el.querySelector('[data-t]').classList.add('invalid'); return; } const u = S.auth.current(); const btn = m.el.querySelector('[data-send]'); btn.classList.add('is-loading');
+        S.forms.contact({ name: u ? u.name : 'Customer', email: u ? u.email : '', phone: u ? u.phone : '', topic: 'Review: ' + p.id + ' (' + m.el.querySelector('[data-r]').value + '/5)', msg: txt })
+          .then(() => { m.close(); K.toast(L('Thanks! Your review will appear once the store approves it.', 'شكراً! سيظهر تقييمك بعد موافقة المتجر.')); })
+          .catch(() => { btn.classList.remove('is-loading'); K.toast(L('Could not send right now.', 'تعذّر الإرسال الآن.'), 'error'); }); };
     }
   }
   function sizeGuide() {
@@ -325,7 +323,7 @@
       if (!ok) { $('[data-err]').textContent = L('Please fill in the highlighted fields.', 'يرجى تعبئة الحقول المحددة.'); return; }
       $('[data-err]').textContent = '';
       const btn = f.querySelector('button'); btn.classList.add('is-loading');
-      setTimeout(() => { S.db.messages.unshift({ id: S.uid('m'), name: f.name.value, email: f.email.value, phone: f.phone.value, topic: f.topic.value, msg: f.msg.value, at: S.now() }); S.save(); btn.classList.remove('is-loading'); f.reset(); K.toast(L('Message sent — we’ll reply within a day.', 'تم الإرسال — سنرد خلال يوم.')); }, 700);
+      S.forms.contact({ name: f.name.value, email: f.email.value, phone: f.phone.value, topic: f.topic.value, msg: f.msg.value }).then(() => { btn.classList.remove('is-loading'); f.reset(); K.toast(L('Message sent — we’ll reply within a day.', 'تم الإرسال — سنرد خلال يوم.')); }).catch(() => { btn.classList.remove('is-loading'); K.toast(L('Could not send right now. Call or WhatsApp us instead.', 'تعذّر الإرسال الآن. اتصل بنا أو راسلنا واتساب.'), 'error'); });
     });
   }
 

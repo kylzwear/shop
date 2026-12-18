@@ -339,7 +339,7 @@
   /* ---------- layout ---------- */
   const NAV = [
     ['index.html', 'Home', 'الرئيسية'], ['shop.html', 'Shop', 'المتجر'], ['custom-studio.html', 'Design Studio', 'استوديو التصميم'],
-    ['3d-preview.html', '3D Preview', 'معاينة 3D'], ['ai-assistant.html', 'KYLZ AI', 'KYLZ AI'], ['rewards.html', 'Rewards', 'المكافآت']
+    ['3d-preview.html', '3D Preview', 'معاينة 3D'], ['rewards.html', 'Rewards', 'المكافآت']
   ];
   function header() {
     const page = location.pathname.split('/').pop() || 'index.html';
@@ -361,7 +361,7 @@
       <div class="drawer-head"><img src="${url('kylz-logo.svg')}" alt="KYLZ" height="36"><button class="icon-btn" data-menu-close aria-label="${L('Close', 'إغلاق')}">${icon('x')}</button></div>
       <nav>${NAV.map(([h, en, ar]) => `<a href="${url(h)}" class="${page === h ? 'active' : ''}">${L(en, ar)}</a>`).join('')}
       <hr><a href="${url('account.html')}">${L('My account', 'حسابي')}</a><a href="${url('orders.html')}">${L('Orders', 'الطلبات')}</a><a href="${url('wallet.html')}">${L('Wallet', 'المحفظة')}</a><a href="${url('referrals.html')}">${L('Referrals', 'الإحالات')}</a><a href="${url('wishlist.html')}">${L('Wishlist', 'المفضلة')}</a>
-      <hr><a href="${url('about.html')}">${L('About', 'من نحن')}</a><a href="${url('contact.html')}">${L('Contact', 'تواصل معنا')}</a><a href="${url('admin-index.html')}">${L('Admin dashboard', 'لوحة الإدارة')}</a><a href="${url('production-index.html')}">${L('Production', 'الإنتاج')}</a></nav>
+      <hr><a href="${url('about.html')}">${L('About', 'من نحن')}</a><a href="${url('contact.html')}">${L('Contact', 'تواصل معنا')}</a>${S.auth.isAdmin() ? `<a href="${url('admin-index.html')}">${L('Admin dashboard', 'لوحة الإدارة')}</a><a href="${url('production-index.html')}">${L('Production', 'الإنتاج')}</a>` : ''}</nav>
     </div></div>`;
   }
   function footer() {
@@ -372,11 +372,9 @@
           <form class="news-mini" data-newsletter><input type="email" required placeholder="${L('Your email', 'بريدك الإلكتروني')}" aria-label="email"><button class="btn btn-primary btn-sm">${L('Join', 'اشترك')}</button></form></div>
         <div><h4>${L('Shop', 'تسوّق')}</h4><a href="${url('shop.html?type=hoodie')}">${L('Hoodies', 'الهوديات')}</a><a href="${url('shop.html?type=tshirt')}">${L('T-shirts', 'التيشيرتات')}</a><a href="${url('shop.html?cat=oversized')}">${L('Oversized', 'أوفر سايز')}</a><a href="${url('shop.html?cat=limited')}">${L('Limited drops', 'الإصدارات المحدودة')}</a><a href="${url('custom-studio.html')}">${L('Design your own', 'صمّم هوديك')}</a></div>
         <div><h4>${L('Account', 'الحساب')}</h4><a href="${url('account.html')}">${L('My account', 'حسابي')}</a><a href="${url('orders.html')}">${L('Track order', 'تتبع الطلب')}</a><a href="${url('rewards.html')}">${L('Rewards', 'المكافآت')}</a><a href="${url('referrals.html')}">${L('Refer a friend', 'ادعُ صديقاً')}</a></div>
-        <div><h4>KYLZ</h4><a href="${url('about.html')}">${L('About', 'من نحن')}</a><a href="${url('contact.html')}">${L('Contact', 'تواصل معنا')}</a><a href="${url('ai-assistant.html')}">KYLZ AI</a><a href="${url('admin-index.html')}">${L('Admin (demo)', 'الإدارة (تجريبي)')}</a><a href="${url('production-index.html')}">${L('Production (demo)', 'الإنتاج (تجريبي)')}</a></div>
+        <div><h4>KYLZ</h4><a href="${url('about.html')}">${L('About', 'من نحن')}</a><a href="${url('contact.html')}">${L('Contact', 'تواصل معنا')}</a>${st.phones && st.phones.length ? st.phones.map((ph) => `<a href="tel:${esc(ph.replace(/\s/g, ''))}" dir="ltr">${esc(ph)}</a>`).join('') : ''}${st.email ? `<a href="mailto:${esc(st.email)}">${esc(st.email)}</a>` : ''}${S.auth.isAdmin() ? `<a href="${url('admin-index.html')}">${L('Admin', 'الإدارة')}</a><a href="${url('production-index.html')}">${L('Production', 'الإنتاج')}</a>` : ''}</div>
       </div>
-      <div class="footer-bottom"><span class="muted small">© 2026 ${esc(st.storeName)} · ${L('Prices in JOD · Cash on delivery', 'الأسعار بالدينار الأردني · الدفع عند الاستلام')} · ${esc(st.instagram)}</span>
-        <span class="demo-tag">${icon('info')} ${L('Demo prototype — no real payments, accounts or AI', 'نسخة تجريبية — لا دفع حقيقي ولا حسابات حقيقية ولا ذكاء اصطناعي متصل')}</span>
-        <button class="btn btn-ghost btn-sm" data-reset>${icon('refresh')} ${L('Reset demo data', 'إعادة ضبط البيانات التجريبية')}</button></div>
+      <div class="footer-bottom"><span class="muted small">© 2026 ${esc(st.storeName)} · ${L('Prices in JOD · Cash on delivery', 'الأسعار بالدينار الأردني · الدفع عند الاستلام')} · ${esc(st.instagram)}</span></div>
     </div></footer>`;
   }
   function bumpCart() { const n = S.cart.count(); $$('[data-cart-count]').forEach((el) => { el.textContent = n || ''; el.classList.toggle('show', n > 0); el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); }); }
@@ -408,31 +406,37 @@
       if (e.target.closest('[data-menu-close]') || e.target === drawer) setDrawer(false);
       if (e.target.closest('[data-lang]')) setLang(isAr ? 'en' : 'ar');
       if (e.target.closest('[data-search]')) openSearch();
-      if (e.target.closest('[data-reset]')) resetDemo();
     });
     document.addEventListener('submit', (e) => {
       const f = e.target.closest('[data-newsletter]'); if (!f) return; e.preventDefault();
       const em = f.querySelector('input').value.trim();
       if (!/^\S+@\S+\.\S+$/.test(em)) { toast(L('Enter a valid email', 'أدخل بريداً صحيحاً'), 'error'); return; }
-      if (!S.db.newsletter.includes(em)) { S.db.newsletter.push(em); S.save(); }
-      f.reset(); toast(L('You’re on the list. Drops land in your inbox first.', 'تم الاشتراك. ستصلك الإصدارات أولاً.'));
+      S.forms.newsletter(em).then(() => { f.reset(); toast(L('You’re on the list. Drops land in your inbox first.', 'تم الاشتراك. ستصلك الإصدارات أولاً.')); }).catch(() => toast(L('Could not subscribe right now. Try again later.', 'تعذّر الاشتراك الآن. حاول لاحقاً.'), 'error'));
     });
     window.addEventListener('scroll', () => $('#nav')?.classList.toggle('scrolled', scrollY > 10), { passive: true });
     document.addEventListener('kylz:cart', bumpCart); document.addEventListener('kylz:wish', bumpWish);
   }
-  async function resetDemo() {
-    if (await confirmDialog(L('All demo orders, accounts, settings and designs in this browser will return to their defaults.', 'ستعود جميع الطلبات والحسابات والإعدادات والتصاميم التجريبية في هذا المتصفح إلى وضعها الافتراضي.'), { title: L('Reset demo data?', 'إعادة ضبط البيانات؟'), okText: L('Reset', 'إعادة الضبط'), danger: true })) {
-      S.resetAll(); toast(L('Demo data reset', 'تمت إعادة الضبط')); setTimeout(() => location.reload(), 600);
-    }
-  }
+  function resetDemo() { /* demo reset removed — data lives in Supabase */ }
 
-  // Prevent flash: reveal page once layout is mounted
-  function ready(fn) { if (document.readyState !== 'loading') fn(); else document.addEventListener('DOMContentLoaded', fn); }
-  ready(() => {
+  // Wait for the DOM and for the store to load its data from Supabase, then render.
+  const domReady = new Promise((res) => { if (document.readyState !== 'loading') res(); else document.addEventListener('DOMContentLoaded', res); });
+  domReady.then(() => { if (!document.body.classList.contains('ready')) { document.body.classList.add('loading'); const ld = document.createElement('div'); ld.className = 'boot-loader'; ld.setAttribute('aria-label', 'Loading'); document.body.appendChild(ld); } });
+  const boot = Promise.all([domReady, S.ready]).then(() => {
+    document.body.classList.remove('loading'); document.querySelector('.boot-loader')?.remove();
     const layout = document.body.dataset.layout || 'store';
+    if (S.loadError) {
+      document.getElementById('page').innerHTML = `<div class="container section">${errorState(L('We couldn’t load the store. Check your connection and try again.', 'تعذّر تحميل المتجر. تحقق من الاتصال وحاول مجدداً.'))}</div>`;
+      document.body.classList.add('ready'); return false;
+    }
     if (layout === 'store') mountStore();
-    document.body.classList.add('ready');
+    if (layout === 'admin' && !S.auth.isAdmin()) {
+      const u = S.auth.current();
+      document.getElementById('page').innerHTML = `<div class="container section">${empty('shield', L('Admins only', 'للإدارة فقط'), u ? L('This account doesn’t have admin access.', 'هذا الحساب لا يملك صلاحية الإدارة.') : L('Sign in with the admin account to open this page.', 'سجّل الدخول بحساب الإدارة لفتح هذه الصفحة.'), `<a class="btn btn-primary" href="${url('account.html?next=' + encodeURIComponent((location.pathname.split('/').pop() || 'admin-index.html').replace(/\.html$/, '')))}">${L('Sign in', 'تسجيل الدخول')}</a> <a class="btn btn-ghost" href="${url('index.html')}">${L('Back to store', 'العودة للمتجر')}</a>`)}</div>`;
+      document.body.classList.add('ready'); return false;
+    }
+    document.body.classList.add('ready'); return true;
   });
+  function ready(fn) { boot.then((ok) => { if (ok) fn(); }); }
 
   window.KY = { BASE, url, lang, isAr, L, tr, setLang, esc, money, date, qs, $, $$, icon, stars, STATUS, statusLabel, badge, colorName, payLabel,
     hoodieSVG, garmentImage, productArt, itemArt, stickerArt, typeName, feeText, shade, luminance, contrast, inkFor, toast, modal, confirmDialog, empty, skeleton, errorState,
