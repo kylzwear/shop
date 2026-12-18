@@ -180,4 +180,4 @@ The prototype was structured so the UI can move without a redesign:
 ---
 
 ## Licences
-Fabric.js (MIT) and Three.js (MIT) — licence files in `assets/vendor/`. Fonts load from Google Fonts (OFL). All other code and illustrations in this project were written for KYLZ WEAR.
+Fabric.js (MIT) and Three.js (MIT) — licence files in `assets/vendor/`. Fonts load from Google Fonts (OFL). All other code and illustrations in this project were written for KYLZ WEAR ONLY.
