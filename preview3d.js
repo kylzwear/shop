@@ -81,10 +81,18 @@
     for (let y = 0; y < 128; y += 4) for (let x = 0; x < 128; x += 4) { const v = 110 + Math.random() * 40; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 3, 3); }
     const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(6, 6); return t;
   }
+  function ribTexture() {
+    // vertical rib-knit stripes for cuffs/waistband/hood-rim trim, wrapped around the tube
+    const c = document.createElement('canvas'); c.width = 64; c.height = 32; const g = c.getContext('2d');
+    g.fillStyle = '#808080'; g.fillRect(0, 0, 64, 32);
+    for (let x = 0; x < 64; x += 4) { g.fillStyle = (x / 4) % 2 === 0 ? '#9a9a9a' : '#606060'; g.fillRect(x, 0, 2, 32); }
+    const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(10, 1); return t;
+  }
   const knit = knitTexture();
+  const rib = ribTexture();
   const fabricMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.78, metalness: 0, bumpMap: knit, bumpScale: 0.006 });
   const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.82, metalness: 0, bumpMap: knit, bumpScale: 0.016 });
-  const trimMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.82, bumpMap: knit, bumpScale: 0.01 });
+  const trimMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.75, bumpMap: rib, bumpScale: 0.018 });
   const innerMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, side: THREE.DoubleSide });
 
   const hoodie = new THREE.Group(); scene.add(hoodie);
@@ -130,9 +138,7 @@
   const neck = new THREE.Mesh(new THREE.CircleGeometry(0.23, 40), innerMat); neck.position.set(0, 0.91, 0.1); neck.rotation.x = -1.15 - Math.PI / 2 + Math.PI; neck.scale.set(0.84, 0.7, 1); hoodie.add(neck);
   // drawstrings
   [-0.07, 0.07].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), trimMat); s.position.set(x, 0.74, FRONT_Z + 0.02); s.rotation.z = x > 0 ? -0.05 : 0.05; hoodie.add(s); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: .6, roughness: .3 })); tip.position.set(x * 1.15, 0.56, FRONT_Z + 0.02); hoodie.add(tip); });
-  // kangaroo pocket
-  const pk = new THREE.Shape(); pk.moveTo(-0.36, -0.82); pk.lineTo(0.36, -0.82); pk.lineTo(0.28, -0.4); pk.lineTo(-0.28, -0.4); pk.closePath();
-  const pocket = new THREE.Mesh(new THREE.ExtrudeGeometry(pk, { depth: 0.015, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }), fabricMat); pocket.position.z = FRONT_Z - 0.004; hoodie.add(pocket);
+  // (no front/kangaroo pocket — this preview intentionally shows a clean front)
 
   const hoodieOnly = hoodie.children.slice(1);
   // T-shirt parts: short sleeves + rib collar
@@ -161,6 +167,15 @@
   const printMat = (side) => new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false, opacity: 0, name: side });
   const frontPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 182 / 150), printMat('front')); frontPrint.position.set(0, 0.2, FRONT_Z + 0.004); hoodie.add(frontPrint);
   const backPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72 * 250 / 176), printMat('back')); backPrint.position.set(0, 0.06, -FRONT_Z - 0.004); backPrint.rotation.y = Math.PI; hoodie.add(backPrint);
+  // small permanent brand mark at the wearer's left chest (viewer's right), independent of the customer's own print
+  const chestLogoMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
+  const chestLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17 * 48 / 150), chestLogoMat); chestLogo.position.set(0.17, 0.42, FRONT_Z + 0.004); hoodie.add(chestLogo);
+  function chestLogoTexture(hex) {
+    const c = document.createElement('canvas'); c.width = 300; c.height = 96; const g = c.getContext('2d');
+    g.fillStyle = K.inkFor(hex); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 54px "Space Grotesk", "Arial Black", sans-serif';
+    g.fillText('KYLZ', 150, 50);
+    return c.toDataURL();
+  }
   // ground shadow
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d'); const grd = sg.createRadialGradient(64, 64, 4, 64, 64, 64); grd.addColorStop(0, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = grd; sg.fillRect(0, 0, 128, 128);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.18; scene.add(shadow);
@@ -201,8 +216,11 @@
     else { setPrint(frontPrint, null); setPrint(backPrint, null); }
   }
   function applyColor() {
-    const hex = S.colorById(st.color).hex;
-    fabricMat.color.set(hex).convertSRGBToLinear(); sleeveMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(K.shade(hex, -0.18)).convertSRGBToLinear();
+    // true pure black for the 3D preview specifically (the real catalogue swatch is a soft near-black
+    // so printed fabric still shows some texture, but this viewer should read as deep #000 like the reference)
+    const hex = st.color === 'black' ? '#000000' : S.colorById(st.color).hex;
+    fabricMat.color.set(hex).convertSRGBToLinear(); sleeveMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(hex === '#000000' ? '#000000' : K.shade(hex, -0.18)).convertSRGBToLinear();
+    setPrint(chestLogo, chestLogoTexture(hex));
     $$('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === st.color));
     const back = $('[data-back]'); if (back && back.href.includes('custom-studio')) back.href = url('custom-studio.html?color=' + encodeURIComponent(st.color) + '&type=' + st.garment);
   }
