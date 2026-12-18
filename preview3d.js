@@ -68,6 +68,7 @@
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
   const hemi = new THREE.HemisphereLight(0xffffff, 0x222222, 0.75); scene.add(hemi);
+  const amb = new THREE.AmbientLight(0xffffff, 0.3); scene.add(amb);
   const key = new THREE.DirectionalLight(0xffffff, 1.55); key.position.set(3, 4, 5); scene.add(key);
   const rim = new THREE.DirectionalLight(0xdfe4ff, 1.35); rim.position.set(-4, 2, -4); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-4, 0, 3); scene.add(fill);
@@ -82,6 +83,7 @@
   }
   const knit = knitTexture();
   const fabricMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.78, metalness: 0, bumpMap: knit, bumpScale: 0.006 });
+  const sleeveMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.82, metalness: 0, bumpMap: knit, bumpScale: 0.016 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x101010, roughness: 0.82, bumpMap: knit, bumpScale: 0.01 });
   const innerMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, side: THREE.DoubleSide });
 
@@ -99,17 +101,26 @@
   const wbGeo = new THREE.ExtrudeGeometry(wb, { depth: 0.36, bevelEnabled: true, bevelThickness: 0.11, bevelSize: 0.08, bevelSegments: 6 }); wbGeo.translate(0, 0, -0.18);
   hoodie.add(new THREE.Mesh(wbGeo, trimMat));
   // sleeves
+  function limbSeg(p1, p2, r1, r2) {
+    const len = p1.distanceTo(p2);
+    const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 32, 1, true), sleeveMat);
+    seg.position.copy(p1.clone().add(p2).multiplyScalar(0.5));
+    seg.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p2).normalize());
+    return seg;
+  }
   function sleeve(sign) {
     const g = new THREE.Group();
-    const a = new THREE.Vector3(sign * 0.58, 0.56, 0.01), b = new THREE.Vector3(sign * 0.72, -0.32, 0.03);
-    const len = a.distanceTo(b);
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.135, len, 40, 1, true), fabricMat);
-    arm.position.copy(a.clone().add(b).multiplyScalar(0.5));
-    arm.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize());
-    g.add(arm);
-    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.185, 32, 24), fabricMat); sj.position.copy(a); sj.scale.set(1, 1, 1.05); g.add(sj);
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.133, 0.14, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(arm.quaternion); g.add(cuff);
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.125, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(a).normalize().multiplyScalar(0.071))); hole.quaternion.copy(arm.quaternion); hole.rotateX(Math.PI / 2); g.add(hole);
+    // shoulder -> elbow -> cuff: a gentle two-segment bend instead of one straight rod
+    const a = new THREE.Vector3(sign * 0.56, 0.58, 0.02);
+    const elbow = new THREE.Vector3(sign * 0.69, 0.0, 0.09);
+    const b = new THREE.Vector3(sign * 0.67, -0.56, 0.06);
+    g.add(limbSeg(a, elbow, 0.165, 0.145));
+    g.add(limbSeg(elbow, b, 0.145, 0.122));
+    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.175, 32, 24), sleeveMat); sj.position.copy(a); sj.scale.set(1, 1, 0.92); g.add(sj);
+    const ej = new THREE.Mesh(new THREE.SphereGeometry(0.147, 24, 18), sleeveMat); ej.position.copy(elbow); g.add(ej);
+    const cuffQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), elbow.clone().sub(b).normalize());
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.121, 0.13, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(cuffQuat); g.add(cuff);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.114, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(elbow).normalize().multiplyScalar(0.066))); hole.quaternion.copy(cuffQuat); hole.rotateX(Math.PI / 2); g.add(hole);
     return g;
   }
   hoodie.add(sleeve(1), sleeve(-1));
@@ -191,7 +202,7 @@
   }
   function applyColor() {
     const hex = S.colorById(st.color).hex;
-    fabricMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(K.shade(hex, -0.18)).convertSRGBToLinear();
+    fabricMat.color.set(hex).convertSRGBToLinear(); sleeveMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(K.shade(hex, -0.18)).convertSRGBToLinear();
     $$('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === st.color));
     const back = $('[data-back]'); if (back && back.href.includes('custom-studio')) back.href = url('custom-studio.html?color=' + encodeURIComponent(st.color) + '&type=' + st.garment);
   }
