@@ -420,7 +420,9 @@
 
   // Wait for the DOM and for the store to load its data from Supabase, then render.
   const domReady = new Promise((res) => { if (document.readyState !== 'loading') res(); else document.addEventListener('DOMContentLoaded', res); });
+  domReady.then(() => { if (!document.body.classList.contains('ready')) { document.body.classList.add('loading'); const ld = document.createElement('div'); ld.className = 'boot-loader'; ld.setAttribute('aria-label', 'Loading'); document.body.appendChild(ld); } });
   const boot = Promise.all([domReady, S.ready]).then(() => {
+    document.body.classList.remove('loading'); document.querySelector('.boot-loader')?.remove();
     const layout = document.body.dataset.layout || 'store';
     if (S.loadError) {
       document.getElementById('page').innerHTML = `<div class="container section">${errorState(L('We couldn’t load the store. Check your connection and try again.', 'تعذّر تحميل المتجر. تحقق من الاتصال وحاول مجدداً.'))}</div>`;

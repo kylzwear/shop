@@ -488,3 +488,9 @@ html[lang="en"] .hero h1 { letter-spacing: .02em; line-height: 1.02; }
 .hero-visual.photo-stage .halo { display: none; }
 .hero-visual.photo-stage .hv { filter: drop-shadow(0 30px 30px rgba(0,0,0,.25)); }
 .brand img { height: 40px; }
+
+/* loading screen while the store data arrives */
+body.loading { opacity: 1; }
+.boot-loader { position: fixed; inset: 0; display: grid; place-items: center; z-index: 5; pointer-events: none; }
+.boot-loader::after { content: ''; width: 34px; height: 34px; border: 3px solid var(--line, #2a2a2a); border-top-color: var(--accent, #FF5A1F); border-radius: 50%; animation: spin .8s linear infinite; }
+body.ready .boot-loader { display: none; }

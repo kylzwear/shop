@@ -68,9 +68,6 @@
           .map(([ic, en, ar, den, dar]) => `<div class="feature">${icon(ic)}<h4>${L(en, ar)}</h4><p>${L(den, dar)}</p></div>`).join('')}
       </div></div></section>
 
-    <section class="section" style="padding-top:0"><div class="container">
-      <div class="section-head fade-up"><div><span class="eyebrow">${L('Reviews', 'آراء العملاء')}</span><h2>${L('Worn across Jordan', 'يرتديها الناس في كل الأردن')}</h2></div><span class="badge badge-warn">${L('Sample reviews — replace with real ones', 'آراء تجريبية — استبدلها بآراء حقيقية')}</span></div>
-      <div class="grid-3">${D.TESTIMONIALS.map((t) => `<figure class="quote fade-up" style="margin:0">${K.stars(t.rating)}<p>“${esc(L(t.en, t.ar))}”</p><footer><b>${esc(t.name)}</b><span>${esc(t.city)} · ${L('Verified buyer', 'مشترٍ موثّق')}</span></footer></figure>`).join('')}</div></div></section>
 
     <section class="section" style="padding-top:0"><div class="container"><div class="newsletter fade-up">
       <div><span class="eyebrow">${L('Newsletter', 'النشرة البريدية')}</span><h2>${L('Hear about drops before they sell out.', 'اعرف بالإصدارات قبل أن تنفد.')}</h2><p class="muted">${L('One email per drop. No spam.', 'رسالة واحدة لكل إصدار. بدون إزعاج.')}</p></div>
