@@ -36,7 +36,7 @@ python3 -m http.server 8000
 3. من المستودع: **Settings → Pages → Build and deployment → Source: Deploy from a branch → Branch: `main` / `(root)` → Save**.
 4. بعد دقيقة تقريباً سيعمل الموقع على: `https://USERNAME.github.io/kylz-wear/`
 
-كل الروابط نسبية، والمكتبات (Fabric.js و Three.js) مضمّنة داخل `assets/vendor/`، لذلك يعمل الموقع تحت أي مسار فرعي بدون إعدادات إضافية. ملف `.nojekyll` موجود لمنع GitHub من معالجة الملفات.
+كل الروابط نسبية، والمكتبات (Fabric.js و Three.js) مضمّنة داخل ``، لذلك يعمل الموقع تحت أي مسار فرعي بدون إعدادات إضافية. ملف `.nojekyll` موجود لمنع GitHub من معالجة الملفات.
 
 ---
 
@@ -53,7 +53,7 @@ python3 -m http.server 8000
 | الطلب | يحفظ لقطة ثابتة للأسعار (الأساسي، الملصقات، الخصومات، النقاط، التوصيل، المعدلات، التكلفة). تغيير الأسعار لاحقاً لا يؤثر على الطلبات السابقة. |
 | الدفع | **الدفع عند الاستلام فقط**. |
 
-> **قبل التجربة:** افتح `admin/pricing.html` وأدخل رسوم التوصيل، ثم `admin/stickers.html` وحدد أسعار الملصقات وفعّلها. بدون ذلك لن تظهر الملصقات ولن يعمل إتمام الطلب — وهذا مقصود حسب القواعد.
+> **قبل التجربة:** افتح `admin-pricing.html` وأدخل رسوم التوصيل، ثم `admin-stickers.html` وحدد أسعار الملصقات وفعّلها. بدون ذلك لن تظهر الملصقات ولن يعمل إتمام الطلب — وهذا مقصود حسب القواعد.
 
 ## 🔑 حسابات تجريبية / Demo accounts
 
@@ -115,10 +115,10 @@ KYLZ-WEAR/
 
 ## 🎨 Brand, logo & products
 
-- **Logo:** `assets/logo/kylz-logo.svg` (white, for the dark site), `kylz-logo-dark.svg` (black, for light backgrounds) and `kylz-mark.svg` (icon/favicon) — traced to vector from the official KYLZ logo. The supplied image was cropped at both edges (the symbol and the Z touch the border); replace these files with the original logo file for a perfect version — keep the same names.
+- **Logo:** `kylz-logo.svg` (white, for the dark site), `kylz-logo-dark.svg` (black, for light backgrounds) and `kylz-mark.svg` (icon/favicon) — traced to vector from the official KYLZ logo. The supplied image was cropped at both edges (the symbol and the Z touch the border); replace these files with the original logo file for a perfect version — keep the same names.
 - **Identity:** taken from the logo — monochrome (ink black `#0B0B0C` + bone `#F3F1EC`) with a classic spaced serif (`Cinzel`) for headings. Edit `:root` in `css/style.css`.
-- **Products:** `js/demo-data.js` → `PRODUCTS`. Each product has `images: { front, back }` (photos in `assets/products/`, transparent WebP). Admin → Products can upload front/back photos too.
-- **Hoodie in the editor & everywhere it's drawn:** built from the real KYLZ blank photo. `assets/hoodie/front-shade.webp` / `back-shade.webp` are shading maps (grey = the hoodie's folds, seams and pocket); the chosen colour is applied with a *soft-light* blend, so every colour keeps the real garment's look. `front.webp` / `back.webp` are the original black photos (fallback when the site is opened from `file://`).
+- **Products:** `js/demo-data.js` → `PRODUCTS`. Each product has `images: { front, back }` (photos in ``, transparent WebP). Admin → Products can upload front/back photos too.
+- **Hoodie in the editor & everywhere it's drawn:** built from the real KYLZ blank photo. `front-shade.webp` / `back-shade.webp` are shading maps (grey = the hoodie's folds, seams and pocket); the chosen colour is applied with a *soft-light* blend, so every colour keeps the real garment's look. `front.webp` / `back.webp` are the original black photos (fallback when the site is opened from `file://`).
 - To use a new blank photo: shoot front and back on a white background, same framing, and regenerate the two shading maps (cut out → greyscale → denoise → centre the median at 50% grey).
 
 ## ✅ What works in the demo (frontend only)
@@ -180,4 +180,4 @@ The prototype was structured so the UI can move without a redesign:
 ---
 
 ## Licences
-Fabric.js (MIT) and Three.js (MIT) — licence files in `assets/vendor/`. Fonts load from Google Fonts (OFL). All other code and illustrations in this project were written for KYLZ WEAR ONLY.
+Fabric.js (MIT) and Three.js (MIT) — licence files in ``. Fonts load from Google Fonts (OFL). All other code and illustrations in this project were written for KYLZ WEAR ONLY.
