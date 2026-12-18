@@ -49,11 +49,11 @@ python3 -m http.server 8000
 | سعر القطعة | السعر الأساسي − خصم المنتج (إن وجد) + Σ (سعر الملصق × الكمية) |
 | خيارات الاستوديو | النص المخصص، الصورة المخصصة، والطباعة الخلفية هي "خيارات تصميم" مسعّرة من الإدارة مثل الملصقات (بدون سعر = مقفلة في الاستوديو). |
 | النقاط | 1 نقطة لكل 1 د.أ على الهوديات والتيشيرتات (شاملة الملصقات، بعد خصم المنتج، قبل التوصيل). **التقريب للأسفل** لعدد صحيح. تُمنح مرة واحدة فقط عند "تم التوصيل". 10 نقاط = 1 د.أ. الإلغاء أو الإرجاع بعد التوصيل يعكس النقاط. |
-| التوصيل | رسوم **ثابتة واحدة لكل الأردن**. **غير محددة** افتراضياً — إتمام الطلب متوقف حتى يدخلها المالك من **الإدارة ← الأسعار**. |
+| التوصيل | رسوم **ثابتة 3 د.أ لكل مناطق الأردن**، تُحسب **مرة واحدة** لكل طلب بعد الملصقات والخصومات. المدير يقدر يغيّرها من **الإدارة ← الأسعار**، والطلبات القديمة تبقى برسومها الأصلية. |
 | الطلب | يحفظ لقطة ثابتة للأسعار (الأساسي، الملصقات، الخصومات، النقاط، التوصيل، المعدلات، التكلفة). تغيير الأسعار لاحقاً لا يؤثر على الطلبات السابقة. |
 | الدفع | **الدفع عند الاستلام فقط**. |
 
-> **قبل التجربة:** افتح `admin-pricing.html` وأدخل رسوم التوصيل، ثم `admin-stickers.html` وحدد أسعار الملصقات وفعّلها. بدون ذلك لن تظهر الملصقات ولن يعمل إتمام الطلب — وهذا مقصود حسب القواعد.
+> **قبل التجربة:** رسوم التوصيل جاهزة (3 د.أ). افتح `admin-stickers.html` وحدد أسعار الملصقات وفعّلها. بدون ذلك لن تظهر الملصقات — وهذا مقصود حسب القواعد.
 
 ## 🔑 حسابات تجريبية / Demo accounts
 
@@ -68,7 +68,7 @@ python3 -m http.server 8000
 زر **Reset demo data** موجود في أسفل كل صفحة وفي لوحة الإدارة لإعادة كل شيء لوضعه الأصلي.
 
 ### جرّب الدورة الكاملة
-1. **الإدارة ← الأسعار:** أدخل رسوم التوصيل. **الإدارة ← الملصقات:** حدد أسعار بعض الملصقات و"نص مخصص" وفعّلها.
+1. **الإدارة ← الملصقات:** حدد أسعار بعض الملصقات و"نص مخصص" وفعّلها.
 2. افتح أي منتج → اختر ملصقات → لاحظ السعر الأساسي + الإضافات + السعر النهائي.
 3. سجّل دخول بحساب Lina → في السلة استبدل النقاط (10 نقاط = 1 د.أ) → أكمل الطلب (الدفع عند الاستلام).
 4. **الإدارة ← الطلبات** → حوّل الطلب إلى "تم التوصيل" → تُضاف النقاط (1 لكل دينار). جرّب "تسجيل إرجاع" لعكس نقاط قطعة.
@@ -133,7 +133,7 @@ KYLZ-WEAR/
 
 **Accounts & loyalty** — simulated sign-up/sign-in, profile, order history with full price snapshot + tracking timeline + cancel/re-order, wallet ledger, loyalty dashboard (balance, total earned, total redeemed, redeemable JOD value, pending, full history), referral code + share link + WhatsApp + referral history.
 
-**Cart & checkout** — breakdown: base prices · sticker additions · product discounts · new-customer discount · loyalty redemption · delivery fee · amount due. Referral code (first order), points slider (10 pts = 1 JOD), optional wallet credit, fixed delivery fee for all Jordan (blocked if unconfigured), Jordanian mobile validation, **Cash on Delivery only**, re-pricing + sticker availability + stock checks at order time.
+**Cart & checkout** — breakdown: base prices · sticker additions · product discounts · new-customer discount · loyalty redemption · delivery fee · amount due. Referral code (first order), points slider (10 pts = 1 JOD), optional wallet credit, fixed delivery fee of **3 JOD** for all Jordan, charged once per order (admin can change it; old orders keep their fee), Jordanian mobile validation, **Cash on Delivery only**, re-pricing + sticker availability + stock checks at order time.
 
 **Admin** — dashboard (KPIs incl. gross profit from snapshot costs, setup alerts), **Stickers** (add/edit/upload image/individual price/availability per product type/qty rules/activate/preview), **Pricing** (hoodie & tee base prices, private manufacturing costs, fixed delivery fee, new-customer discount, all sticker prices, change log), **Loyalty** (enable, points per JOD, redemption rate, eligible types, award timing, transaction history), products CRUD (type, product discount %, colours, stock, image), orders (search/filter, snapshot breakdown with stickers & costs, status change, cancel, post-delivery return adjustment with point reversal, CSV export, print), customers (orders, spend, points, wallet, referrals, balance adjustments), referrals (rules, codes, manual approval), wallets (ledger, adjustments, settlements), production overview, analytics (hoodies vs tees: revenue, sticker revenue, cost, margin), settings (store, export/import/reset), AI management.
 
@@ -165,7 +165,7 @@ KYLZ-WEAR/
 The prototype was structured so the UI can move without a redesign:
 
 - **`js/store.js` is the API contract.** Each function (`products.list`, `quote`, `placeOrder`, `setOrderStatus`, `redeemReward`, `setJobStatus`, `ledger.*`, `referral.*`) becomes a server action / API route with the same name and return shape.
-- **Database:** `database/schema.sql` is ready for the Supabase SQL editor (tested on PostgreSQL 16). It includes product types + admin-only costs, sticker catalogue + eligibility + price history, single-row settings with a NULL delivery fee, immutable order/item snapshots (triggers), `order_item_stickers` with historical prices, integer points ledger with a unique index that blocks duplicate awards, `award_order_points()`, COD-only constraint, and RLS policies. Still to add: `production_jobs`, `designs`, `ai_usage`.
+- **Database:** `database/schema.sql` is ready for the Supabase SQL editor (tested on PostgreSQL 16). It includes product types + admin-only costs, sticker catalogue + eligibility + price history, single-row settings with the delivery fee defaulting to 3 JOD, immutable order/item snapshots (triggers), `order_item_stickers` with historical prices, integer points ledger with a unique index that blocks duplicate awards, `award_order_points()`, COD-only constraint, and RLS policies. Still to add: `production_jobs`, `designs`, `ai_usage`.
 - **Studio** keeps Fabric.js; save `canvas.toJSON()` per side and upload print PNGs to Storage. **3D** keeps Three.js; swap the procedural mesh for a `.glb` hoodie via `GLTFLoader`.
 - **AI:** set Admin → AI Management → Provider = *Live* and Endpoint = your route (e.g. `/api/ai`). `ai.js` already POSTs `{ service, lang, text | prompt, … }` and expects the same JSON the mock returns.
 - **Styling:** CSS variables in `style.css` map directly to a Tailwind theme (`colors.accent`, `bg`, `surface`, `line`, …).

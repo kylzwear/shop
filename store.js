@@ -74,7 +74,7 @@
       }
       const status = i < 3 ? 'pending' : pick(statuses);
       const order = buildOrder(db, { id: 'KW-' + (db.orderSeq++), customerId: c.id, items, createdAt: created.toISOString(), status,
-        shipping: { name: c.name, phone: c.phone, city: c.city, area: c.area, address: c.address }, deliveryFee: null, sample: true, newCustomer: null, pointsUsed: 0, walletUsed: 0 });
+        shipping: { name: c.name, phone: c.phone, city: c.city, area: c.area, address: c.address }, deliveryFee: D.SETTINGS.pricing.deliveryFee, sample: true, newCustomer: null, pointsUsed: 0, walletUsed: 0 });
       if (status !== 'pending') order.history.push({ status, at: new Date(created.getTime() + 2 * day).toISOString() });
       db.orders.push(order);
       if (status === 'delivered' && order.pricing.pointsToEarn > 0) {
@@ -137,7 +137,10 @@
   let db;
   function load() {
     const raw = storage.get(DB_KEY);
-    if (raw) { try { db = JSON.parse(raw); if (db.version === D.VERSION) return; } catch (e) { /* reseed */ } }
+    if (raw) { try { db = JSON.parse(raw);
+      // v3 → v4: delivery fee confirmed (3 JOD). Keep the store's data; only fill the fee if it was never set. Existing orders keep their own snapshot.
+      if (db.version === 3) { if (db.settings?.pricing && db.settings.pricing.deliveryFee == null) db.settings.pricing.deliveryFee = D.SETTINGS.pricing.deliveryFee; db.version = 4; save(); }
+      if (db.version === D.VERSION) return; } catch (e) { /* reseed */ } }
     db = buildSeed(); save();
   }
   function save() { storage.set(DB_KEY, JSON.stringify(db)); }

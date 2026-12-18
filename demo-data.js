@@ -102,7 +102,7 @@
     // Official pricing (Final Business Rules). Costs are PRIVATE — admin only.
     pricing: {
       types: { hoodie: { base: 18, cost: 10 }, tshirt: { base: 14, cost: 7 } },
-      deliveryFee: null,          // NOT configured — owner must set it in Admin → Pricing before orders are accepted
+      deliveryFee: 3,             // confirmed: fixed 3 JOD for all of Jordan (admin can change it in Admin → Pricing)
       newCustomerDiscount: { pct: 10, scope: 'referred' }   // scope: 'referred' (first order with a referral code) | 'all' (every first order)
     },
     loyalty: { enabled: true, perJOD: 1, redeemRate: 10, maxRedeemPct: 100, eligibleTypes: ['hoodie', 'tshirt'], awardStatus: 'delivered', awardDelayDays: 0, referralBonus: 0, signupBonus: 0 },
@@ -125,5 +125,5 @@
     { name: 'Sara N.', city: 'Irbid', rating: 4, en: 'Fit is boxy in the best way. Sizing guide was spot on.', ar: 'القصّة واسعة بشكل مثالي ودليل المقاسات كان دقيقاً.' }
   ];
 
-  window.KYLZ_DEMO = { COLORS, SIZES, PRODUCT_TYPES, CATEGORIES, PRODUCTS, STICKERS, CUSTOMERS, SETTINGS, TESTIMONIALS, VERSION: 3 };
+  window.KYLZ_DEMO = { COLORS, SIZES, PRODUCT_TYPES, CATEGORIES, PRODUCTS, STICKERS, CUSTOMERS, SETTINGS, TESTIMONIALS, VERSION: 4 };
 })();

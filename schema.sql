@@ -103,7 +103,7 @@ create trigger trg_sticker_price before update on stickers for each row execute 
 create table if not exists store_settings (
   id                        int primary key default 1 check (id = 1),
   currency                  text not null default 'JOD',
-  delivery_fee              numeric(10,2) check (delivery_fee >= 0),   -- NULL until the owner sets it
+  delivery_fee              numeric(10,2) default 3.00 check (delivery_fee >= 0),   -- confirmed: fixed 3 JOD, all Jordan; admin may change it (orders keep their snapshot)
   new_customer_discount_pct numeric(5,2) not null default 10 check (new_customer_discount_pct between 0 and 90),
   new_customer_scope        text not null default 'referred' check (new_customer_scope in ('referred','all')),
   loyalty_enabled           boolean not null default true,
@@ -116,7 +116,7 @@ create table if not exists store_settings (
   referral_bonus_points     int not null default 0,
   updated_at                timestamptz not null default now()
 );
-insert into store_settings(id) values (1) on conflict do nothing;
+insert into store_settings(id, delivery_fee) values (1, 3.00) on conflict do nothing;
 create table if not exists loyalty_eligible_types (
   product_type text primary key references product_types(id)
 );
