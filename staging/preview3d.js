@@ -73,6 +73,9 @@
   const rim = new THREE.DirectionalLight(0xdfe4ff, 1.35); rim.position.set(-4, 2, -4); scene.add(rim);
   const fill = new THREE.DirectionalLight(0xffffff, 0.5); fill.position.set(-4, 0, 3); scene.add(fill);
   const rim2 = new THREE.DirectionalLight(0xffffff, 0.6); rim2.position.set(0, 3, -5); scene.add(rim2);
+  // a soft light fixed near the camera's own viewpoint, so pure-black fabric still shows its
+  // shape (a visible sheen/edge) at every rotation angle instead of swallowing into a flat silhouette
+  const camLight = new THREE.PointLight(0xffffff, 0.9, 20); camLight.position.set(0, 1.2, 6); scene.add(camLight);
 
   // knit texture for fabric feel
   function knitTexture() {
@@ -96,19 +99,22 @@
   const innerMat = new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1, side: THREE.DoubleSide });
 
   const hoodie = new THREE.Group(); scene.add(hoodie);
-  // torso: extruded silhouette with soft bevel
+  // torso: extruded silhouette with a real, rounded body depth (not a flat slab) so the
+  // side profile reads as an actual garment, not a panel
+  const TORSO_DEPTH = 0.62, TORSO_BEVEL_T = 0.19, TORSO_BEVEL_S = 0.17;
   const sh = new THREE.Shape();
   sh.moveTo(-0.62, -1.0); sh.lineTo(0.62, -1.0); sh.lineTo(0.62, 0.7); sh.quadraticCurveTo(0.62, 0.88, 0.4, 0.92); sh.lineTo(0.2, 0.96);
   sh.quadraticCurveTo(0, 0.88, -0.2, 0.96); sh.lineTo(-0.4, 0.92); sh.quadraticCurveTo(-0.62, 0.88, -0.62, 0.7); sh.closePath();
-  const torsoGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.34, bevelEnabled: true, bevelThickness: 0.11, bevelSize: 0.09, bevelSegments: 8, curveSegments: 28 });
-  torsoGeo.translate(0, 0, -0.17);
-  const FRONT_Z = 0.17 + 0.11;
+  const torsoGeo = new THREE.ExtrudeGeometry(sh, { depth: TORSO_DEPTH, bevelEnabled: true, bevelThickness: TORSO_BEVEL_T, bevelSize: TORSO_BEVEL_S, bevelSegments: 14, curveSegments: 28 });
+  torsoGeo.translate(0, 0, -TORSO_DEPTH / 2);
+  const FRONT_Z = TORSO_DEPTH / 2 + TORSO_BEVEL_T;
   hoodie.add(new THREE.Mesh(torsoGeo, fabricMat));
-  // waistband
+  // waistband (wraps the full new depth so it doesn't read as a flat strip glued to the front)
   const wb = new THREE.Shape(); wb.moveTo(-0.63, -1.04); wb.lineTo(0.63, -1.04); wb.lineTo(0.63, -0.88); wb.lineTo(-0.63, -0.88); wb.closePath();
-  const wbGeo = new THREE.ExtrudeGeometry(wb, { depth: 0.36, bevelEnabled: true, bevelThickness: 0.11, bevelSize: 0.08, bevelSegments: 6 }); wbGeo.translate(0, 0, -0.18);
+  const wbGeo = new THREE.ExtrudeGeometry(wb, { depth: TORSO_DEPTH, bevelEnabled: true, bevelThickness: TORSO_BEVEL_T, bevelSize: TORSO_BEVEL_S * 0.8, bevelSegments: 10 }); wbGeo.translate(0, 0, -TORSO_DEPTH / 2);
   hoodie.add(new THREE.Mesh(wbGeo, trimMat));
-  // sleeves
+  // sleeves — attach just outside the (now properly deep) shoulder, hang mostly straight down
+  // with a gentle elbow bend, so from any angle you see a real tapered arm, not a rod poking out
   function limbSeg(p1, p2, r1, r2) {
     const len = p1.distanceTo(p2);
     const seg = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, len, 32, 1, true), sleeveMat);
@@ -118,24 +124,25 @@
   }
   function sleeve(sign) {
     const g = new THREE.Group();
-    // shoulder -> elbow -> cuff: a gentle two-segment bend instead of one straight rod
-    const a = new THREE.Vector3(sign * 0.56, 0.58, 0.02);
-    const elbow = new THREE.Vector3(sign * 0.69, 0.0, 0.09);
-    const b = new THREE.Vector3(sign * 0.67, -0.56, 0.06);
-    g.add(limbSeg(a, elbow, 0.165, 0.145));
-    g.add(limbSeg(elbow, b, 0.145, 0.122));
-    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.175, 32, 24), sleeveMat); sj.position.copy(a); sj.scale.set(1, 1, 0.92); g.add(sj);
-    const ej = new THREE.Mesh(new THREE.SphereGeometry(0.147, 24, 18), sleeveMat); ej.position.copy(elbow); g.add(ej);
+    const a = new THREE.Vector3(sign * 0.72, 0.56, 0.0);
+    const elbow = new THREE.Vector3(sign * 0.88, -0.02, 0.12);
+    const b = new THREE.Vector3(sign * 0.85, -0.6, 0.05);
+    g.add(limbSeg(a, elbow, 0.195, 0.165));
+    g.add(limbSeg(elbow, b, 0.165, 0.135));
+    const sj = new THREE.Mesh(new THREE.SphereGeometry(0.2, 32, 24), sleeveMat); sj.position.copy(a); sj.scale.set(1, 1, 0.95); g.add(sj);
+    const ej = new THREE.Mesh(new THREE.SphereGeometry(0.163, 24, 18), sleeveMat); ej.position.copy(elbow); g.add(ej);
     const cuffQuat = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), elbow.clone().sub(b).normalize());
-    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.128, 0.121, 0.13, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(cuffQuat); g.add(cuff);
-    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.114, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(elbow).normalize().multiplyScalar(0.066))); hole.quaternion.copy(cuffQuat); hole.rotateX(Math.PI / 2); g.add(hole);
+    const cuff = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.133, 0.14, 36), trimMat); cuff.position.copy(b); cuff.quaternion.copy(cuffQuat); g.add(cuff);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(0.124, 32), innerMat); hole.position.copy(b.clone().add(b.clone().sub(elbow).normalize().multiplyScalar(0.072))); hole.quaternion.copy(cuffQuat); hole.rotateX(Math.PI / 2); g.add(hole);
     return g;
   }
   hoodie.add(sleeve(1), sleeve(-1));
-  // hood (lying on the back) + opening
-  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.4, 48, 32), fabricMat); hood.scale.set(0.84, 0.76, 0.6); hood.position.set(0, 0.92, -0.14); hoodie.add(hood);
-  const rimHood = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.07, 18, 48), fabricMat); rimHood.position.set(0, 0.89, 0.1); rimHood.rotation.x = -1.15; rimHood.scale.set(0.84, 0.7, 1); hoodie.add(rimHood);
-  const neck = new THREE.Mesh(new THREE.CircleGeometry(0.23, 40), innerMat); neck.position.set(0, 0.91, 0.1); neck.rotation.x = -1.15 - Math.PI / 2 + Math.PI; neck.scale.set(0.84, 0.7, 1); hoodie.add(neck);
+  // hood — a wide, flattened pouch draped across the upper back and shoulders (like a
+  // real hoodie hood lying down), not a ball perched on top of the body
+  const hood = new THREE.Mesh(new THREE.SphereGeometry(0.46, 48, 32), fabricMat); hood.scale.set(1.0, 0.58, 0.88); hood.position.set(0, 0.8, -0.3); hoodie.add(hood);
+  const rimHood = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.075, 18, 48), fabricMat); rimHood.position.set(0, 0.9, 0.18); rimHood.rotation.x = -1.2; rimHood.scale.set(0.88, 0.72, 1); hoodie.add(rimHood);
+  const neck = new THREE.Mesh(new THREE.CircleGeometry(0.24, 40), innerMat); neck.position.set(0, 0.92, 0.17); neck.rotation.x = -1.2 - Math.PI / 2 + Math.PI; neck.scale.set(0.88, 0.72, 1); hoodie.add(neck);
+  const neckDeep = new THREE.Mesh(new THREE.CircleGeometry(0.21, 40), innerMat); neckDeep.position.set(0, 0.87, 0.06); neckDeep.rotation.x = -1.2 - Math.PI / 2 + Math.PI; neckDeep.scale.set(0.84, 0.68, 1); hoodie.add(neckDeep);
   // drawstrings
   [-0.07, 0.07].forEach((x) => { const s = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.34, 8), trimMat); s.position.set(x, 0.74, FRONT_Z + 0.02); s.rotation.z = x > 0 ? -0.05 : 0.05; hoodie.add(s); const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 10), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: .6, roughness: .3 })); tip.position.set(x * 1.15, 0.56, FRONT_Z + 0.02); hoodie.add(tip); });
   // (no front/kangaroo pocket — this preview intentionally shows a clean front)
