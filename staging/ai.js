@@ -135,12 +135,12 @@
   };
 
   /* ---------------- design critic (real heuristics on the saved studio design) ---------------- */
-  const AREA = { front: { x: 125, y: 112, w: 150, h: 182 }, back: { x: 112, y: 104, w: 176, h: 250 } };
   function analyseDesign(d) {
     if (!d || !d.sides) return { empty: true };
     const hoodieHex = S.colorById(d.color).hex; const SC = 560 / 400;
     const items = []; let score = 100; const objs = [];
-    ['front', 'back'].forEach((side) => (d.sides[side]?.objects || []).forEach((o) => objs.push({ ...o, side })));
+    const AREA = K.printAreas(d.garment);
+    K.SIDES.forEach((side) => (d.sides[side]?.objects || []).forEach((o) => objs.push({ ...o, side })));
     if (!objs.length) return { empty: true };
     const texts = objs.filter((o) => o.type === 'i-text' || o.type === 'textbox');
     const add = (lvl, en, ar, pts) => { items.push({ lvl, msg: L(en, ar) }); score -= pts || 0; };
@@ -161,17 +161,18 @@
     const inks = [...new Set(objs.map((o) => (typeof o.fill === 'string' ? o.fill.toLowerCase() : null)).filter((x) => x && x.startsWith('#')))];
     if (inks.length > 4) add('warn', `${inks.length} ink colours. Screen printing costs rise with each colour — 3 or fewer is ideal.`, `${inks.length} ألوان طباعة. تكلفة الطباعة ترتفع مع كل لون — 3 أو أقل هو الأفضل.`, 6);
     // bounds + balance per side
-    ['front', 'back'].forEach((side) => {
+    K.SIDES.forEach((side) => {
       const so = objs.filter((o) => o.side === side); if (!so.length) return;
       const A = AREA[side]; const ax = A.x * SC, ay = A.y * SC, aw = A.w * SC, ah = A.h * SC;
       let cx = 0, cy = 0, tw = 0, out = 0;
       so.forEach((o) => {
-        const w = (o.width || 0) * Math.abs(o.scaleX || 1), h = (o.height || 0) * Math.abs(o.scaleY || 1);
+        let w = (o.width || 0) * Math.abs(o.scaleX || 1), h = (o.height || 0) * Math.abs(o.scaleY || 1);
+        if (Math.abs(((o.angle || 0) % 180 + 180) % 180 - 90) < 1) [w, h] = [h, w];
         const left = o.originX === 'center' ? o.left - w / 2 : o.left, top = o.originY === 'center' ? o.top - h / 2 : o.top;
         if (left < ax - 2 || top < ay - 2 || left + w > ax + aw + 2 || top + h > ay + ah + 2) out++;
         const wt = w * h || 1; cx += (left + w / 2) * wt; cy += (top + h / 2) * wt; tw += wt;
       });
-      const sideName = side === 'front' ? L('front', 'الأمام') : L('back', 'الخلف');
+      const sideName = K.sideName(side).toLowerCase();
       if (out) add('bad', `${out} element(s) on the ${sideName} go past the print area and will be cut off.`, `${out} عنصر على ${sideName} يتجاوز منطقة الطباعة وسيُقص.`, 12);
       const offX = Math.abs(cx / tw - (ax + aw / 2)) / aw;
       if (offX > 0.18) add('warn', `The ${sideName} feels off-centre horizontally. Centre it, or commit to a clear left-chest placement.`, `تصميم ${sideName} غير متمركز أفقياً. ضعه في المنتصف أو اجعله بوضوح على الصدر الأيسر.`, 6);
