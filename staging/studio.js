@@ -558,5 +558,6 @@
     else if (saved && userObjects().length) K.toast(L('Restored your last design', 'تم استرجاع تصميمك الأخير'), 'info');
   });
   if (document.fonts) document.fonts.ready.then(() => canvas.requestRenderAll());
+  if (S.ready) S.ready.then(() => updateUI()); // prices and option availability arrive with the store data
   window.KYLZ_STUDIO = { canvas, st, serialize, priceCalc };
 })();

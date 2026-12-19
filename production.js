@@ -50,19 +50,25 @@
     body.addEventListener('click', (e) => { const t = e.target.closest('[data-s]'); if (t) { st.s = t.dataset.s; $$('[data-s]').forEach((b) => b.classList.toggle('on', b === t)); draw(); } const n = e.target.closest('[data-next]'); if (n) advance(S.db.productionJobs.find((j) => j.id === n.dataset.next), null, draw); });
   }
 
+  const cap = (x) => x[0].toUpperCase() + x.slice(1);
   function details(body) {
     const j = S.db.productionJobs.find((x) => x.id === K.qs('id')) || S.db.productionJobs[0];
     if (!j) { body.innerHTML = K.empty('factory', L('Job not found', 'المهمة غير موجودة'), '', `<a class="btn btn-ghost" href="${url('production-jobs.html')}">${L('All jobs', 'كل المهام')}</a>`); return; }
     function draw() {
       const it = item(j); const o = S.order(j.orderId) || { shipping: {} }; const d = it.design || {};
       const hex = S.colorById(j.color).hex; const ink = d.spec?.textColor || K.inkFor(hex);
-      const front = it.preview ? `<img src="${it.preview}" alt="">` : K.itemArt(it);
+      const front = d.sides && !d.sides.includes('front') ? K.hoodieSVG({ color: j.color, plain: true, garment: it.productType || j.productType }) : it.preview ? `<img src="${it.preview}" alt="">` : K.itemArt(it);
       const back = d.previewBack ? `<img src="${d.previewBack}" alt="">` : K.hoodieSVG({ color: j.color, view: 'back', plain: true, garment: it.productType || j.productType });
       const instructions = [
         L(`Garment: KYLZ ${K.typeName(it.productType || j.productType || 'hoodie')}, ${K.colorName(j.color)} (${hex}), size ${j.size}, quantity ${j.qty}.`, `القطعة: ${K.typeName(it.productType || j.productType || 'hoodie')} KYLZ، ${K.colorName(j.color)} (${hex})، مقاس ${j.size}، الكمية ${j.qty}.`),
         ...((it.stickers || []).filter((x) => x.kind === 'sticker').length ? [L('Stickers: ', 'الملصقات: ') + it.stickers.filter((x) => x.kind === 'sticker').map((x) => `${K.tr(x, 'name')} ×${x.qty}`).join(', ')] : []),
         L(`Method: ${j.method}. ${K.luminance(hex) < 0.2 ? 'Dark garment — print a white underbase first.' : 'Light garment — no underbase needed.'}`, `الطريقة: ${j.method}. ${K.luminance(hex) < 0.2 ? 'قماش داكن — اطبع طبقة بيضاء أساسية أولاً.' : 'قماش فاتح — لا حاجة لطبقة أساسية.'}`),
-        ...(d.sides || ['front']).map((s) => s === 'front' ? L('Front: centre chest, top of print 8 cm below collar seam, max 24 × 29 cm.', 'الأمام: منتصف الصدر، أعلى الطباعة 8 سم تحت خياطة الياقة، بحد أقصى 24 × 29 سم.') : L('Back: centred, top of print 10 cm below hood seam, max 28 × 40 cm.', 'الخلف: في المنتصف، أعلى الطباعة 10 سم تحت خياطة القبعة، بحد أقصى 28 × 40 سم.')),
+        ...(d.sides || ['front']).map((s) => ({
+          front: L('Front: the print file covers the whole front panel (collar to waistband). Place it exactly as in the front mockup.', 'الأمام: ملف الطباعة يغطي الواجهة كاملة (من الياقة للحزام). اطبعه بنفس مكانه بصورة الأمام.'),
+          back: L('Back: the print file covers the whole back panel (below the hood to the waistband). Place it exactly as in the back mockup.', 'الخلف: ملف الطباعة يغطي الظهر كامل (من تحت الكابيشن للحزام). اطبعه بنفس مكانه بصورة الخلف.'),
+          left: L('Left sleeve (wearer’s left): outer side of the sleeve, top of the file at the shoulder seam, bottom at the cuff.', 'الكم الأيسر (يسار اللابس): الجهة الخارجية للكم، أعلى الملف عند خياطة الكتف وأسفله عند الأسوارة.'),
+          right: L('Right sleeve (wearer’s right): outer side of the sleeve, top of the file at the shoulder seam, bottom at the cuff.', 'الكم الأيمن (يمين اللابس): الجهة الخارجية للكم، أعلى الملف عند خياطة الكتف وأسفله عند الأسوارة.')
+        }[s] || '')),
         d.fonts?.length ? L(`Fonts used: ${d.fonts.join(', ')} (already in the print file).`, `الخطوط المستخدمة: ${d.fonts.join('، ')} (موجودة في ملف الطباعة).`) : '',
         L('Cure at 160 °C for 90 s. Wash-test one piece per batch. Fold with tissue, KYLZ sticker, polybag.', 'التثبيت على 160 درجة لمدة 90 ثانية. اختبار غسيل لقطعة من كل دفعة. طيّ مع ورق ناعم وملصق KYLZ وكيس.')].filter(Boolean);
       body.innerHTML = `<div class="row between"><a class="link small" href="${url('production-index.html')}">${L('← Back to board', '→ العودة للوحة')}</a><div class="row no-print"><button class="btn btn-ghost btn-sm" onclick="window.print()">${icon('print')} ${L('Print job sheet', 'طباعة ورقة المهمة')}</button></div></div>
@@ -70,9 +76,11 @@
           <div class="card"><div class="card-head"><h3>${L('Design', 'التصميم')}</h3>${K.badge(j.status)}</div><div class="design-pane">
             <figure><div>${front}</div><figcaption class="muted small center">${L('Front mockup', 'صورة الأمام')}</figcaption></figure>
             <figure><div>${back}</div><figcaption class="muted small center">${L('Back mockup', 'صورة الخلف')}</figcaption></figure>
+            ${['left', 'right'].filter((s) => d['preview' + cap(s)] || d['print' + cap(s)]).map((s) => `<figure><div>${d['preview' + cap(s)] ? `<img src="${d['preview' + cap(s)]}" alt="">` : K.hoodieSVG({ color: j.color, view: s, plain: true, garment: it.productType || j.productType })}</div><figcaption class="muted small center">${K.sideName(s)}</figcaption></figure>`).join('')}
             ${d.printFront ? `<figure><div class="checker"><img src="${d.printFront}" alt=""></div><a class="btn btn-ghost btn-xs" download="${j.id}-front-print.png" href="${d.printFront}">${icon('download')} ${L('Front print file', 'ملف طباعة الأمام')}</a></figure>` : ''}
             ${d.printBack ? `<figure><div class="checker"><img src="${d.printBack}" alt=""></div><a class="btn btn-ghost btn-xs" download="${j.id}-back-print.png" href="${d.printBack}">${icon('download')} ${L('Back print file', 'ملف طباعة الخلف')}</a></figure>` : ''}
-            ${!d.printFront ? `<p class="muted small" style="grid-column:1/-1">${L('No print file saved — the print is generated from the order text:', 'لا يوجد ملف طباعة محفوظ — الطباعة مولّدة من نص الطلب:')} <b style="color:${esc(ink)}">${esc(d.spec?.text || '—')}</b></p>` : ''}
+            ${['left', 'right'].filter((s) => d['print' + cap(s)]).map((s) => `<figure><div class="checker"><img src="${d['print' + cap(s)]}" alt=""></div><a class="btn btn-ghost btn-xs" download="${j.id}-${s}-sleeve-print.png" href="${d['print' + cap(s)]}">${icon('download')} ${s === 'left' ? L('Left sleeve print file', 'ملف طباعة الكم الأيسر') : L('Right sleeve print file', 'ملف طباعة الكم الأيمن')}</a></figure>`).join('')}
+            ${!d.printFront && !d.printBack && !d.printLeft && !d.printRight ? `<p class="muted small" style="grid-column:1/-1">${L('No print file saved — the print is generated from the order text:', 'لا يوجد ملف طباعة محفوظ — الطباعة مولّدة من نص الطلب:')} <b style="color:${esc(ink)}">${esc(d.spec?.text || '—')}</b></p>` : ''}
           </div></div>
           <div class="card"><h3>${L('Print instructions', 'تعليمات الطباعة')}</h3><ol style="margin:0;padding-inline-start:20px;display:grid;gap:8px">${instructions.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>
         </div>
@@ -83,7 +91,7 @@
             <dt>${L('Colour', 'اللون')}</dt><dd><span class="row" style="gap:8px"><span class="sw" style="--c:${hex}"></span>${esc(K.colorName(j.color))}</span></dd>
             <dt>${L('Product', 'المنتج')}</dt><dd>${esc(K.typeName(it.productType || j.productType || 'hoodie'))}</dd>
             <dt>${L('Size', 'المقاس')}</dt><dd>${j.size}</dd><dt>${L('Quantity', 'الكمية')}</dt><dd>${j.qty}</dd>
-            <dt>${L('Sides', 'الجهات')}</dt><dd>${(d.sides || ['front']).map((s) => s === 'front' ? L('Front', 'أمام') : L('Back', 'خلف')).join(' + ')}</dd>
+            <dt>${L('Sides', 'الجهات')}</dt><dd>${(d.sides || ['front']).map((s) => K.sideName(s)).join(' + ')}</dd>
             <dt>${L('Elements', 'العناصر')}</dt><dd>${d.elements ?? '—'}</dd><dt>${L('Priority', 'الأولوية')}</dt><dd>${j.priority === 'high' ? `<span class="badge badge-bad">${L('High', 'عالية')}</span>` : L('Normal', 'عادية')}</dd>
             <dt>${L('Station', 'المحطة')}</dt><dd><select class="select" data-station style="height:34px">${['', 'Print Station 1', 'Print Station 2', 'Embroidery'].map((s) => `<option value="${s}" ${s === j.assignedTo ? 'selected' : ''}>${s || '—'}</option>`).join('')}</select></dd></dl></div>
           <div class="card"><h3>${L('Admin notes', 'ملاحظات الإدارة')}</h3><p class="${j.adminNotes ? '' : 'muted'}" style="margin:0">${esc(j.adminNotes || L('No notes from admin.', 'لا توجد ملاحظات من الإدارة.'))}</p></div>

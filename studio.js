@@ -10,8 +10,10 @@
   if (document.body.dataset.page !== 'studio') return;
 
   const W = 560, H = 616, SCALE = W / 400;                 // logical canvas size (hoodie art is 400×440)
-  const AREAS_BY = { hoodie: { front: { x: 125, y: 112, w: 150, h: 182 }, back: { x: 112, y: 104, w: 176, h: 250 } }, tshirt: { front: { x: 128, y: 104, w: 144, h: 176 }, back: { x: 120, y: 96, w: 160, h: 236 } } };
-  const areaRaw = (side) => AREAS_BY[st.garment][side];
+  const SIDES = K.SIDES;                                     // front, back, left sleeve, right sleeve
+  const SLEEVE = (side) => side === 'left' || side === 'right';
+  const perSide = (fn) => Object.fromEntries(SIDES.map((x) => [x, fn(x)]));
+  const areaRaw = (side) => K.printAreas(st.garment)[side];
   const area = (side) => { const a = areaRaw(side); return { left: a.x * SCALE, top: a.y * SCALE, width: a.w * SCALE, height: a.h * SCALE }; };
   const FONTS = ['Space Grotesk', 'Anton', 'Bebas Neue', 'Archivo Black', 'Permanent Marker', 'Rubik Mono One', 'Pacifico', 'Cairo', 'Reem Kufi', 'Changa'];
   const INKS = ['#F3F1EC', '#141414', '#FF5A1F', '#E8E2D4', '#FFD23F', '#3DDC97', '#4CC9F0', '#F72585', '#9B5DE5', '#C1121F'];
@@ -26,8 +28,8 @@
   const saved = (() => { try { return JSON.parse(S.storage.get('kylz_studio_v2') || 'null'); } catch (e) { return null; } })();
   const st = {
     side: 'front', garment: ['hoodie', 'tshirt'].includes(K.qs('type')) ? K.qs('type') : (saved?.garment || 'hoodie'), color: (K.qs('color') && D.COLORS.some((c) => c.id === K.qs('color'))) ? K.qs('color') : (saved?.color || 'black'),
-    sides: saved?.sides || { front: null, back: null }, size: saved?.size || 'M', qty: saved?.qty || 1, name: saved?.name || '',
-    showArea: true, clip: true, hist: { front: [], back: [] }, future: { front: [], back: [] }, restoring: false, thumbs: { front: null, back: null }
+    sides: Object.assign(perSide(() => null), saved?.sides || {}), size: saved?.size || 'M', qty: saved?.qty || 1, name: saved?.name || '',
+    showArea: true, clip: true, hist: perSide(() => []), future: perSide(() => []), restoring: false, thumbs: perSide(() => null)
   };
 
   const root = document.getElementById('page');
@@ -35,7 +37,7 @@
   <div class="studio">
     <div class="studio-top">
       <div class="row" style="gap:10px"><span class="eyebrow" style="margin:0">${L('Studio', 'الاستوديو')}</span><input class="studio-name" data-name value="${esc(st.name)}" placeholder="${L('Untitled design', 'تصميم بدون اسم')}" aria-label="${L('Design name', 'اسم التصميم')}"></div>
-      <div class="tabs" role="tablist"><button class="tab on" data-side="front">${L('Front', 'الأمام')}</button><button class="tab" data-side="back">${L('Back', 'الخلف')}</button></div>
+      <div class="tabs side-tabs" role="tablist">${SIDES.map((x) => `<button class="tab ${x === 'front' ? 'on' : ''}" data-side="${x}">${K.sideName(x)}</button>`).join('')}</div>
       <div class="row" style="gap:4px">
         <button class="icon-btn" data-undo title="${L('Undo', 'تراجع')} (Ctrl+Z)">${icon('undo')}</button><button class="icon-btn" data-redo title="${L('Redo', 'إعادة')} (Ctrl+Y)">${icon('redo')}</button>
         <button class="icon-btn" data-toggle-area title="${L('Show/hide print area', 'إظهار/إخفاء منطقة الطباعة')}">${icon('grid')}</button>
@@ -212,8 +214,10 @@
     const ink = p.fill || K.inkFor(S.colorById(st.color).hex);
     ensureFont(p.fontFamily, () => {
       const t = new fabric.IText(text || p.text, { fontFamily: p.fontFamily, fontSize: p.fontSize, fontWeight: p.fontWeight || 400, fill: ink, textAlign: 'center', kyType: 'text', charSpacing: 0 });
-      const a = area(st.side); if (t.width * t.scaleX > a.width) t.scaleToWidth(a.width * 0.92);
-      place(t, { y: o?.y, x: o?.x });
+      const a = area(st.side);
+      if (SLEEVE(st.side) && !o) { t.set({ angle: 90 }); if (t.width * t.scaleX > a.height * 0.85) t.scaleToWidth(a.height * 0.85); if (t.height * t.scaleY > a.width * 0.95) t.scaleToHeight(a.width * 0.95); }
+      else if (t.width * t.scaleX > a.width) t.scaleToWidth(a.width * 0.92);
+      place(t, { y: o?.y ?? (SLEEVE(st.side) ? 0.3 : undefined), x: o?.x });
     });
   }
   function addSticker(id) {
@@ -335,7 +339,7 @@
   // ---------- pricing (same engine as checkout: base + Σ sticker/option prices) ----------
   function selection() {
     const counts = {}; let back = false;
-    ['front', 'back'].forEach((side) => {
+    SIDES.forEach((side) => {
       const objs = side === st.side ? userObjects().map((o) => ({ type: o.type, kyType: o.kyType, kySticker: o.kySticker })) : (st.sides[side]?.objects || []);
       if (objs.length && side === 'back') back = true;
       objs.forEach((o) => { const id = o.kySticker || (o.type === 'i-text' || o.type === 'textbox' ? 'opt_text' : 'opt_image'); counts[id] = (counts[id] || 0) + 1; });
@@ -346,7 +350,8 @@
   function priceCalc() {
     const it = S.priceItem({ type: 'custom', productType: st.garment, color: st.color, size: st.size, qty: st.qty, stickers: selection() });
     const sel = selection();
-    return { it, sides: sel.some((x) => x.id === 'opt_back') ? ['front', 'back'] : ['front'], elements: sel.filter((x) => x.id !== 'opt_back').reduce((s0, x) => s0 + x.qty, 0) };
+    const used = SIDES.filter((x) => (x === st.side ? userObjects().length : (st.sides[x]?.objects || []).length));
+    return { it, sides: used.length ? used : ['front'], elements: sel.filter((x) => x.id !== 'opt_back').reduce((s0, x) => s0 + x.qty, 0) };
   }
   function renderPrice() {
     const { it } = priceCalc();
@@ -371,19 +376,20 @@
     const d = canvas.toDataURL({ format: fmt || 'png', quality: 0.75, multiplier: (mult || 0.55) / z });
     if (guide) guide.visible = g; canvas.renderAll(); return d;
   }
-  function printFile(side) { // transparent PNG of the print area only (what production prints)
+  function printFile(side, mult) { // transparent PNG of the print area only (what production prints)
     const z = canvas.getZoom(); const a = area(side || st.side); const bg = canvas.backgroundImage; const g = guide?.visible;
     canvas.backgroundImage = null; if (guide) guide.visible = false; canvas.discardActiveObject(); canvas.renderAll();
-    const d = canvas.toDataURL({ format: 'png', left: a.left * z, top: a.top * z, width: a.width * z, height: a.height * z, multiplier: 1.6 / z });
+    const d = canvas.toDataURL({ format: 'png', left: a.left * z, top: a.top * z, width: a.width * z, height: a.height * z, multiplier: (mult || 1.6) / z });
     canvas.backgroundImage = bg; if (guide) guide.visible = g; canvas.renderAll(); return d;
   }
   function download(dataUrl, name) { const a = document.createElement('a'); a.href = dataUrl; a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
-  function sidePrintFile(side, cb) {
-    if (side === st.side) return cb(printFile(side));
+  function sidePrintFile(side, cb, mult) {
+    if (side === st.side) return cb(userObjects().length ? printFile(side, mult) : null);
     // render the other side off-screen
     const tmp = new fabric.StaticCanvas(null, { width: W, height: H });
-    tmp.loadFromJSON(st.sides[side] || { objects: [] }, () => { const a = area(side); cb(tmp.getObjects().length ? tmp.toDataURL({ format: 'png', left: a.left, top: a.top, width: a.width, height: a.height, multiplier: 1.6 }) : null); tmp.dispose(); });
+    tmp.loadFromJSON(st.sides[side] || { objects: [] }, () => { const a = area(side); cb(tmp.getObjects().length ? tmp.toDataURL({ format: 'png', left: a.left, top: a.top, width: a.width, height: a.height, multiplier: mult || 1.6 }) : null); tmp.dispose(); });
   }
+  const chain = (fn, list) => new Promise((res) => { const out = {}; const next = (i) => (i >= list.length ? res(out) : fn(list[i], (v) => { out[list[i]] = v; next(i + 1); })); next(0); });
   function sidePreview(side, cb) {
     if (side === st.side) return cb(previewData('jpeg'));
     const tmp = new fabric.StaticCanvas(null, { width: W, height: H });
@@ -419,7 +425,7 @@
     const m = K.modal({ title: L('My saved designs', 'تصاميمي المحفوظة'), size: 'md', body: list.length ? `<div class="designs-grid">${list.map((d) => `<div class="design-tile"><img src="${d.thumb}" alt=""><b>${esc(d.name)}</b><span class="muted small">${K.date(d.at)}</span><div class="row" style="gap:6px"><button class="btn btn-primary btn-xs" data-load="${d.id}">${L('Open', 'فتح')}</button><button class="btn btn-danger btn-xs" data-del="${d.id}">${icon('trash')}</button></div></div>`).join('')}</div>` : K.empty('layers', L('No saved designs yet', 'لا توجد تصاميم محفوظة'), L('Press “Save” in the studio to keep a design on this device.', 'اضغط "حفظ" في الاستوديو للاحتفاظ بالتصميم على هذا الجهاز.')) });
     m.el.addEventListener('click', async (e) => {
       const l = e.target.closest('[data-load]'); const del = e.target.closest('[data-del]');
-      if (l) { const d = S.db.designs.find((x) => x.id === l.dataset.load); m.close(); st.color = d.color; st.name = d.name; $('[data-name]').value = d.name; st.sides = JSON.parse(JSON.stringify(d.sides)); st.hist = { front: [], back: [] }; st.future = { front: [], back: [] }; st.side = 'front'; $$('[data-side]').forEach((b) => b.classList.toggle('on', b.dataset.side === 'front')); restore(st.sides.front, () => st.hist.front.push(JSON.stringify(serialize()))); persist(); K.toast(L('Design opened', 'تم فتح التصميم')); }
+      if (l) { const d = S.db.designs.find((x) => x.id === l.dataset.load); m.close(); st.color = d.color; st.name = d.name; $('[data-name]').value = d.name; st.sides = Object.assign(perSide(() => null), JSON.parse(JSON.stringify(d.sides))); st.hist = perSide(() => []); st.future = perSide(() => []); st.side = 'front'; $$('[data-side]').forEach((b) => b.classList.toggle('on', b.dataset.side === 'front')); restore(st.sides.front, () => st.hist.front.push(JSON.stringify(serialize()))); persist(); K.toast(L('Design opened', 'تم فتح التصميم')); }
       if (del && await K.confirmDialog(L('Delete this saved design?', 'حذف هذا التصميم؟'), { danger: true, okText: L('Delete', 'حذف') })) { S.db.designs = S.db.designs.filter((x) => x.id !== del.dataset.del); S.save(); m.close(); myDesigns(); }
     });
   }
@@ -428,7 +434,7 @@
     e && e.preventDefault();
     st.sides[st.side] = serialize();
     sidePrintFile('front', (front) => sidePrintFile('back', (back) => {
-      S.storage.set('kylz_studio_preview', JSON.stringify({ color: st.color, garment: st.garment, front, back, at: S.now() }));
+      try { S.storage.set('kylz_studio_preview', JSON.stringify({ color: st.color, garment: st.garment, front, back, at: S.now() })); } catch (err) { /* preview only */ }
       location.href = url('3d-preview.html?from=studio');
     }));
   }
@@ -440,18 +446,33 @@
     const btn = $('[data-cart]'); btn.classList.add('is-loading');
     st.sides[st.side] = serialize();
     const gName = st.garment === 'tshirt' ? ['Custom Studio Tee', 'تيشيرت مخصص'] : ['Custom Studio Hoodie', 'هودي مخصص'];
-    sidePreview('front', (prevFront) => sidePreview('back', (prevBack) => sidePrintFile('front', (printFront) => sidePrintFile('back', (printBack) => {
-      const all = [...(st.sides.front?.objects || []), ...(st.sides.back?.objects || [])];
+    const used = p.sides;
+    const cap = (x) => x[0].toUpperCase() + x.slice(1);
+    (async () => {
+      const previews = await chain(sidePreview, [...new Set(['front', ...used])]);
+      // the order keeps at most ~1.5 MB of design data, so shrink the print files if a design with many photos gets too big
+      let prints, design;
+      for (const mult of [1.6, 1.2, 0.9, 0.65]) {
+        prints = await chain((x, cb) => sidePrintFile(x, cb, mult), used);
+        design = { name: st.name, sides: used, elements: p.elements };
+        used.forEach((x) => { design['print' + cap(x)] = prints[x]; if (x !== 'front') design['preview' + cap(x)] = previews[x]; });
+        if (JSON.stringify(design).length < 1300000) break;
+      }
+      return { previews, design };
+    })().then(({ previews, design }) => {
+      if (JSON.stringify(design).length > 1400000) { btn.classList.remove('is-loading'); K.toast(L('This design has too many large images to send. Remove an image or two and try again.', 'التصميم فيه صور كبيرة كثير وما بنقدر نرسله. احذف صورة أو صورتين وحاول مرة ثانية.'), 'error'); return; }
+      const prevFront = used.includes('front') ? previews.front : previews[used[0]]; // thumbnail shows the side that has the design
+      const all = SIDES.flatMap((x) => st.sides[x]?.objects || []);
       const firstText = all.find((o) => o.type === 'i-text');
+      design.spec = { text: firstText?.text || '', textColor: firstText?.fill || '' };
+      design.fonts = [...new Set(all.filter((o) => o.fontFamily).map((o) => o.fontFamily))];
       const item = { type: 'custom', productId: 'custom', productType: st.garment, name_en: gName[0] + (st.name ? ' — ' + st.name : ''), name_ar: gName[1] + (st.name ? ' — ' + st.name : ''),
-        color: st.color, size: st.size, qty: st.qty, stickers: selection(), preview: prevFront,
-        design: { name: st.name, sides: p.sides, elements: p.elements, previewBack: p.sides.includes('back') ? prevBack : null, printFront, printBack: p.sides.includes('back') ? printBack : null,
-          spec: { text: firstText?.text || '', textColor: firstText?.fill || '' }, fonts: [...new Set(all.filter((o) => o.fontFamily).map((o) => o.fontFamily))] } };
+        color: st.color, size: st.size, qty: st.qty, stickers: selection(), preview: prevFront, design };
       try { S.cart.add(item); } catch (err) { btn.classList.remove('is-loading'); K.toast(L('Storage is full. Remove an item from your bag and try again.', 'المساحة ممتلئة. احذف عنصراً من السلة وحاول مجدداً.'), 'error'); return; }
       btn.classList.remove('is-loading'); K.bumpCart();
       K.modal({ title: L('Added to your bag', 'أضيف إلى سلتك'), size: 'sm', body: `<div class="center"><img src="${prevFront}" alt="" style="max-width:200px;margin:0 auto 12px;border-radius:12px"><p class="muted">${st.qty} × ${st.size} · ${money(p.it.lineTotal)}</p></div>`,
         footer: `<button class="btn btn-ghost" data-close>${L('Keep designing', 'متابعة التصميم')}</button><a class="btn btn-primary" href="${url('cart.html')}">${L('Go to bag', 'الذهاب للسلة')}</a>` });
-    }))));
+    }).catch(() => { btn.classList.remove('is-loading'); K.toast(L('Something went wrong preparing your design. Please try again.', 'صار خطأ أثناء تجهيز التصميم. حاول مرة ثانية.'), 'error'); });
   }
 
   // ---------- events ----------
@@ -491,7 +512,7 @@
     if (t.closest('[data-undo]')) return undo();
     if (t.closest('[data-redo]')) return redo();
     if (t.closest('[data-toggle-area]')) { st.showArea = !st.showArea; guide.visible = st.showArea; canvas.requestRenderAll(); K.toast(st.showArea ? L('Print area shown', 'تم إظهار منطقة الطباعة') : L('Print area hidden', 'تم إخفاء منطقة الطباعة'), 'info'); return; }
-    if (t.closest('[data-reset]')) { if (await K.confirmDialog(L('Remove everything from both sides of this design?', 'إزالة كل العناصر من جهتي التصميم؟'), { danger: true, okText: L('Reset', 'إعادة الضبط') })) { st.sides = { front: null, back: null }; st.hist = { front: [], back: [] }; st.future = { front: [], back: [] }; restore(null, () => st.hist[st.side].push(JSON.stringify(serialize()))); persist(); K.toast(L('Design reset', 'تمت إعادة الضبط')); } return; }
+    if (t.closest('[data-reset]')) { if (await K.confirmDialog(L('Remove everything from every side of this design?', 'إزالة كل العناصر من كل جهات التصميم؟'), { danger: true, okText: L('Reset', 'إعادة الضبط') })) { st.sides = perSide(() => null); st.hist = perSide(() => []); st.future = perSide(() => []); restore(null, () => st.hist[st.side].push(JSON.stringify(serialize()))); persist(); K.toast(L('Design reset', 'تمت إعادة الضبط')); } return; }
     if (t.closest('[data-save]')) return saveDesign();
     if (t.closest('[data-mydesigns]')) return myDesigns();
     if (t.closest('[data-export]')) return exportPNG();
@@ -537,5 +558,6 @@
     else if (saved && userObjects().length) K.toast(L('Restored your last design', 'تم استرجاع تصميمك الأخير'), 'info');
   });
   if (document.fonts) document.fonts.ready.then(() => canvas.requestRenderAll());
+  if (S.ready) S.ready.then(() => updateUI()); // prices and option availability arrive with the store data
   window.KYLZ_STUDIO = { canvas, st, serialize, priceCalc };
 })();

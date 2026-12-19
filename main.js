@@ -135,6 +135,37 @@
    * hoodieSVG({ color, view: 'front'|'back', print: {type,text}, ink, accent, zip, plain })
    * Returns an SVG string. viewBox 0 0 400 440. Chest print centre ≈ (200, 185).
    */
+  /* print areas in hoodie-art units (viewBox 400×440). Front/back cover the whole body; left/right are the sleeves
+     (seen from the side: shoulder seam down to the cuff). Shared by the studio, the 3D preview and the design critic. */
+  const PRINT_AREAS = {
+    hoodie: { front: { x: 100, y: 112, w: 200, h: 280 }, back: { x: 100, y: 104, w: 200, h: 288 }, left: { x: 172, y: 98, w: 56, h: 272 }, right: { x: 172, y: 98, w: 56, h: 272 } },
+    tshirt: { front: { x: 92, y: 96, w: 216, h: 304 }, back: { x: 92, y: 88, w: 216, h: 312 }, left: { x: 171, y: 84, w: 58, h: 104 }, right: { x: 171, y: 84, w: 58, h: 104 } }
+  };
+  const SIDES = ['front', 'back', 'left', 'right'];
+  const printAreas = (garment) => PRINT_AREAS[garment === 'tshirt' ? 'tshirt' : 'hoodie'];
+  const sideName = (s) => ({ front: L('Front', 'الأمام'), back: L('Back', 'الخلف'), left: L('Left sleeve', 'الكم الأيسر'), right: L('Right sleeve', 'الكم الأيمن') }[s] || s);
+
+  // side view (left/right): the garment seen from the side with the sleeve facing the viewer.
+  // Drawn for the right side (front of the garment to the viewer's right); the left side is the mirror image.
+  function sideSVG(o, id, base, dark, darker, light) {
+    const tee = o.garment === 'tshirt';
+    const torso = tee ? 'M146 82C160 74 240 74 256 82L264 404C264 414 256 420 246 420L154 420C144 420 136 414 136 404Z'
+      : 'M138 116C146 102 254 102 262 116L274 398C274 410 266 418 256 418L144 418C134 418 126 410 126 398Z';
+    const sleeve = tee ? 'M156 80C178 70 210 70 232 82L244 196C226 204 190 206 172 200Z'
+      : 'M156 122C154 94 174 78 198 78C222 78 242 94 240 122C242 200 240 280 236 350L234 376L184 376L180 350C172 280 158 200 156 122Z';
+    let g = `<path d="${torso}" fill="${shade(base, -0.1)}"/>`;
+    if (tee) g += `<path d="M220 80C236 78 250 80 256 86C246 92 232 92 220 80Z" fill="${darker}"/><path d="M136 410H264" stroke="${darker}" stroke-opacity=".35" stroke-width="2"/>`;
+    else g += `<path d="M140 116C116 96 114 58 142 44C168 32 202 40 216 66C224 82 222 98 214 106C190 102 160 106 140 116Z" fill="${dark}"/><path d="M150 108C138 92 140 66 160 58C178 52 198 60 206 78C196 80 172 90 150 108Z" fill="${darker}" opacity=".55"/><path d="M236 104C246 104 256 108 262 116" stroke="${darker}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+      + `<path d="M126 392H274V398C274 410 266 418 256 418H144C134 418 126 410 126 398Z" fill="${dark}" opacity=".55"/><path d="M272 300Q258 340 272 382" stroke="${darker}" stroke-opacity=".35" stroke-width="1.5" fill="none"/>`;
+    g += `<path d="${torso}" fill="url(#${id}s)"/><path d="${torso}" fill="none" stroke="${darker}" stroke-opacity=".5" stroke-width="1.5"/>`;
+    g += `<path d="${sleeve}" fill="${light}"/>`;
+    if (tee) g += `<path d="M172 200C190 206 226 204 244 196L242 188C224 196 190 198 174 192Z" fill="${dark}" opacity=".6"/>`;
+    else g += `<path d="M184 374L232 374L230 404C230 410 224 414 218 414L200 414C194 414 188 410 188 404Z" fill="${dark}"/>`;
+    if (!tee) g += `<path d="M178 250Q200 258 238 246" stroke="${darker}" stroke-opacity=".25" stroke-width="1.5" fill="none"/><path d="M180 300Q204 306 236 296" stroke="${darker}" stroke-opacity=".18" stroke-width="1.5" fill="none"/>`;
+    g += `<path d="${sleeve}" fill="url(#${id}s)"/><path d="${sleeve}" fill="url(#${id}v)"/><path d="${sleeve}" fill="none" stroke="${darker}" stroke-opacity=".7" stroke-width="1.8"/>`;
+    return `<g${o.view === 'left' ? ' transform="matrix(-1 0 0 1 400 0)"' : ''}>${g}</g>`;
+  }
+
   function hoodieSVG(o) {
     o = o || {}; const id = 'h' + (++gid);
     const base = o.color && o.color[0] === '#' ? o.color : S.colorById(o.color || 'black').hex;
@@ -147,6 +178,7 @@
     let s = `<svg viewBox="0 0 400 440" xmlns="http://www.w3.org/2000/svg" class="hoodie-svg" role="img" aria-label="hoodie">
 <defs><linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".28"/><stop offset=".18" stop-color="#000" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".06"/><stop offset=".82" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
 <linearGradient id="${id}v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>`;
+    if (o.view === 'left' || o.view === 'right') return s + (o.printOnly ? '' : sideSVG(o, id, base, dark, darker, light)) + '</svg>';
     const po = !!o.printOnly; let s0 = s;
     // hood
     if (!back && !tee) s += `<path d="M128 92C118 30 282 30 272 92C250 70 150 70 128 92Z" fill="${dark}"/>`;
@@ -410,6 +442,6 @@
   function ready(fn) { boot.then((ok) => { if (ok) fn(); }); }
 
   window.KY = { BASE, url, lang, isAr, L, tr, setLang, esc, money, date, qs, $, $$, icon, stars, STATUS, statusLabel, badge, colorName, payLabel,
-    hoodieSVG, garmentImage, productArt, itemArt, stickerArt, typeName, feeText, shade, luminance, contrast, inkFor, toast, modal, confirmDialog, empty, skeleton, errorState,
+    hoodieSVG, garmentImage, PRINT_AREAS, SIDES, printAreas, sideName, productArt, itemArt, stickerArt, typeName, feeText, shade, luminance, contrast, inkFor, toast, modal, confirmDialog, empty, skeleton, errorState,
     wish, productCard, bindProductCards, quickAdd, addProductToCart, bumpCart, resetDemo, ready };
 })();

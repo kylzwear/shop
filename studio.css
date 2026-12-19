@@ -154,3 +154,9 @@ button.tab:disabled, .tpl:disabled, .btn:disabled { opacity: .4; cursor: not-all
 .gfx-grid .gfx { padding: 10px 10px 22px; }
 .gfx-price { font-size: 9.5px; bottom: 4px; inset-inline-end: 50%; transform: translateX(50%); white-space: nowrap; }
 html[dir="rtl"] .gfx-price { transform: translateX(-50%); }
+/* four design sides: front, back, left sleeve, right sleeve */
+.side-tabs .tab { white-space: nowrap; }
+@media (max-width: 760px) {
+  .studio-top .side-tabs { order: 3; width: 100%; max-width: 100%; justify-content: space-between; }
+  .studio-top .side-tabs .tab { flex: 1; padding-inline: 8px; font-size: 12.5px; }
+}

@@ -186,8 +186,16 @@
 
   // print decals
   const printMat = (side) => new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false, opacity: 0, name: side });
-  const frontPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * 182 / 150), printMat('front')); frontPrint.position.set(0, 0.2, FRONT_Z + 0.004); hoodie.add(frontPrint);
-  const backPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.72, 0.72 * 250 / 176), printMat('back')); backPrint.position.set(0, 0.06, -FRONT_Z - 0.004); backPrint.rotation.y = Math.PI; hoodie.add(backPrint);
+  // The decals were first tuned for the old chest-sized print areas; fitDecal keeps that tuning (3D units per art unit and centre)
+  // and resizes/moves each decal to the studio's current print area, so the 3D print matches the print file.
+  const OLD_AREAS = { hoodie: { front: { x: 125, y: 112, w: 150, h: 182 }, back: { x: 112, y: 104, w: 176, h: 250 } }, tshirt: { front: { x: 128, y: 104, w: 144, h: 176 }, back: { x: 120, y: 96, w: 160, h: 236 } } };
+  function fitDecal(garment, side, w, cx, cy) {
+    const o = OLD_AREAS[garment][side], n = K.printAreas(garment)[side], k = w / o.w;
+    return { w: k * n.w, h: k * n.h, cx: cx - k * ((n.x + n.w / 2) - (o.x + o.w / 2)), cy: cy - k * ((n.y + n.h / 2) - (o.y + o.h / 2)) };
+  }
+  const pf = fitDecal('hoodie', 'front', 0.62, 0, 0.2), pb = fitDecal('hoodie', 'back', 0.72, 0, 0.06);
+  const frontPrint = new THREE.Mesh(new THREE.PlaneGeometry(pf.w, pf.h), printMat('front')); frontPrint.position.set(pf.cx, pf.cy, FRONT_Z + 0.004); hoodie.add(frontPrint);
+  const backPrint = new THREE.Mesh(new THREE.PlaneGeometry(pb.w, pb.h), printMat('back')); backPrint.position.set(pb.cx, pb.cy, -FRONT_Z - 0.004); backPrint.rotation.y = Math.PI; hoodie.add(backPrint);
   // small permanent brand mark at the wearer's left chest (viewer's right), independent of the customer's own print
   const chestLogoMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
   const chestLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17 * 48 / 150), chestLogoMat); chestLogo.position.set(0.17, 0.42, FRONT_Z + 0.004); hoodie.add(chestLogo);
@@ -295,8 +303,9 @@
       model.position.set(-c.x * MODEL_S, MODEL_BOTTOM - box.min.y * MODEL_S, -c.z * MODEL_S);
       model.updateMatrix();
       const fz = surfaceMap(base, true, model), bz = surfaceMap(base, false, model);
-      M.conf = [conformGeo(M.front[0], M.front[0] * 182 / 150, M.front[1], M.front[2], fz, false),
-        conformGeo(M.back[0], M.back[0] * 250 / 176, M.back[1], M.back[2], bz, true),
+      const df = fitDecal(id, 'front', M.front[0], M.front[1], M.front[2]), db = fitDecal(id, 'back', M.back[0], M.back[1], M.back[2]);
+      M.conf = [conformGeo(df.w, df.h, df.cx, df.cy, fz, false),
+        conformGeo(db.w, db.h, db.cx, db.cy, bz, true),
         conformGeo(M.logo[0], M.logo[0] * 48 / 150, M.logo[1], M.logo[2], fz, false)];
       M.state = 'ok'; applyGarment(); fitView();
     }).catch(() => { M.state = 'fail'; applyGarment(); });
