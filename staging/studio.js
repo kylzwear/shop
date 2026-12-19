@@ -461,7 +461,7 @@
       return { previews, design };
     })().then(({ previews, design }) => {
       if (JSON.stringify(design).length > 1400000) { btn.classList.remove('is-loading'); K.toast(L('This design has too many large images to send. Remove an image or two and try again.', 'التصميم فيه صور كبيرة كثير وما بنقدر نرسله. احذف صورة أو صورتين وحاول مرة ثانية.'), 'error'); return; }
-      const prevFront = previews.front;
+      const prevFront = used.includes('front') ? previews.front : previews[used[0]]; // thumbnail shows the side that has the design
       const all = SIDES.flatMap((x) => st.sides[x]?.objects || []);
       const firstText = all.find((o) => o.type === 'i-text');
       design.spec = { text: firstText?.text || '', textColor: firstText?.fill || '' };

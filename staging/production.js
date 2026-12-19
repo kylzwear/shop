@@ -57,7 +57,7 @@
     function draw() {
       const it = item(j); const o = S.order(j.orderId) || { shipping: {} }; const d = it.design || {};
       const hex = S.colorById(j.color).hex; const ink = d.spec?.textColor || K.inkFor(hex);
-      const front = it.preview ? `<img src="${it.preview}" alt="">` : K.itemArt(it);
+      const front = d.sides && !d.sides.includes('front') ? K.hoodieSVG({ color: j.color, plain: true, garment: it.productType || j.productType }) : it.preview ? `<img src="${it.preview}" alt="">` : K.itemArt(it);
       const back = d.previewBack ? `<img src="${d.previewBack}" alt="">` : K.hoodieSVG({ color: j.color, view: 'back', plain: true, garment: it.productType || j.productType });
       const instructions = [
         L(`Garment: KYLZ ${K.typeName(it.productType || j.productType || 'hoodie')}, ${K.colorName(j.color)} (${hex}), size ${j.size}, quantity ${j.qty}.`, `القطعة: ${K.typeName(it.productType || j.productType || 'hoodie')} KYLZ، ${K.colorName(j.color)} (${hex})، مقاس ${j.size}، الكمية ${j.qty}.`),
