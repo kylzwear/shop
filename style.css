@@ -487,7 +487,7 @@ html[lang="en"] .hero h1 { letter-spacing: .02em; line-height: 1.02; }
 .hero-visual.photo-stage .dots-bg { background-image: radial-gradient(rgba(11,11,12,.08) 1.3px, transparent 1.3px); }
 .hero-visual.photo-stage .halo { display: none; }
 .hero-visual.photo-stage .hv { filter: drop-shadow(0 30px 30px rgba(0,0,0,.25)); }
-.brand img { height: 40px; }
+.brand img { height: 44px; }
 
 /* loading screen while the store data arrives */
 body.loading { opacity: 1; }

@@ -351,7 +351,7 @@
     return `<div class="announce">${esc(L(st.announcement_en, st.announcement_ar))}</div>
     <header class="nav" id="nav"><div class="container nav-in">
       <button class="icon-btn nav-burger" data-menu aria-label="${L('Menu', 'القائمة')}">${icon('menu')}</button>
-      <a class="brand" href="${url('index.html')}" aria-label="KYLZ WEAR"><img src="${url('kylz-logo.svg')}" alt="KYLZ" width="104" height="43"></a>
+      <a class="brand" href="${url('index.html')}" aria-label="KYLZ WEAR"><img src="${url('kylz-logo.svg?v=2')}" alt="KYLZ" width="111" height="44"></a>
       <nav class="nav-links" aria-label="main">${NAV.map(([h, en, ar]) => `<a href="${url(h)}" class="${page === h ? 'active' : ''}">${L(en, ar)}</a>`).join('')}</nav>
       <div class="nav-actions">
         <button class="icon-btn" data-search aria-label="${L('Search', 'بحث')}">${icon('search')}</button>
@@ -361,7 +361,7 @@
         <a class="icon-btn" href="${url('cart.html')}" aria-label="${L('Bag', 'السلة')}">${icon('bag')}<span class="dot-count" data-cart-count></span></a>
       </div></div></header>
     <div class="drawer" id="drawer" aria-hidden="true"><div class="drawer-panel">
-      <div class="drawer-head"><img src="${url('kylz-logo.svg')}" alt="KYLZ" height="36"><button class="icon-btn" data-menu-close aria-label="${L('Close', 'إغلاق')}">${icon('x')}</button></div>
+      <div class="drawer-head"><img src="${url('kylz-logo.svg?v=2')}" alt="KYLZ" height="36"><button class="icon-btn" data-menu-close aria-label="${L('Close', 'إغلاق')}">${icon('x')}</button></div>
       <nav>${NAV.map(([h, en, ar]) => `<a href="${url(h)}" class="${page === h ? 'active' : ''}">${L(en, ar)}</a>`).join('')}
       <hr><a href="${url('account.html')}">${L('My account', 'حسابي')}</a><a href="${url('orders.html')}">${L('Orders', 'الطلبات')}</a><a href="${url('wallet.html')}">${L('Wallet', 'المحفظة')}</a><a href="${url('referrals.html')}">${L('Referrals', 'الإحالات')}</a><a href="${url('wishlist.html')}">${L('Wishlist', 'المفضلة')}</a>
       <hr><a href="${url('about.html')}">${L('About', 'من نحن')}</a><a href="${url('contact.html')}">${L('Contact', 'تواصل معنا')}</a>${S.auth.isAdmin() ? `<a href="${url('admin-index.html')}">${L('Admin dashboard', 'لوحة الإدارة')}</a><a href="${url('production-index.html')}">${L('Production', 'الإنتاج')}</a>` : ''}</nav>
@@ -371,7 +371,7 @@
     const st = S.settings();
     return `<footer class="footer"><div class="container">
       <div class="footer-top">
-        <div class="footer-brand"><img src="${url('kylz-logo.svg')}" alt="KYLZ" height="48"><p class="muted">${L('Heavyweight hoodies and tees, designed in Amman. Wear ours or design your own.', 'هوديات وتيشيرتات ثقيلة مصممة في عمّان. البس تصاميمنا أو صمّم قطعتك بنفسك.')}</p>
+        <div class="footer-brand"><img src="${url('kylz-logo.svg?v=2')}" alt="KYLZ" height="48"><p class="muted">${L('Heavyweight hoodies and tees, designed in Amman. Wear ours or design your own.', 'هوديات وتيشيرتات ثقيلة مصممة في عمّان. البس تصاميمنا أو صمّم قطعتك بنفسك.')}</p>
           <form class="news-mini" data-newsletter><input type="email" required placeholder="${L('Your email', 'بريدك الإلكتروني')}" aria-label="email"><button class="btn btn-primary btn-sm">${L('Join', 'اشترك')}</button></form></div>
         <div><h4>${L('Shop', 'تسوّق')}</h4><a href="${url('shop.html?type=hoodie')}">${L('Hoodies', 'الهوديات')}</a><a href="${url('shop.html?type=tshirt')}">${L('T-shirts', 'التيشيرتات')}</a><a href="${url('shop.html?cat=oversized')}">${L('Oversized', 'أوفر سايز')}</a><a href="${url('shop.html?cat=limited')}">${L('Limited drops', 'الإصدارات المحدودة')}</a><a href="${url('custom-studio.html')}">${L('Design your own', 'صمّم هوديك')}</a></div>
         <div><h4>${L('Account', 'الحساب')}</h4><a href="${url('account.html')}">${L('My account', 'حسابي')}</a><a href="${url('orders.html')}">${L('Track order', 'تتبع الطلب')}</a><a href="${url('rewards.html')}">${L('Rewards', 'المكافآت')}</a><a href="${url('referrals.html')}">${L('Refer a friend', 'ادعُ صديقاً')}</a></div>

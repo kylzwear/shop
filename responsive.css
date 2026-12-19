@@ -38,7 +38,7 @@
   .container { padding: 0 16px; }
   .section { padding: 56px 0; }
   .nav-in { height: 60px; gap: 8px; }
-  .brand img { height: 24px; }
+  .brand img { height: 32px; }
   .nav-actions .icon-btn { width: 36px; height: 36px; }
   .nav-actions [data-search] { display: none; }
   .products { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
