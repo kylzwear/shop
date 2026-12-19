@@ -1,8 +1,8 @@
 /* =========================================================================
    KYLZ WEAR — 3D hoodie preview (Three.js r149, no external model needed)
-   The hoodie is the real KYLZ model (hoodie.glb, with a hood up/down toggle);
-   the procedural hoodie below is only a fallback if the model can't load.
-   The T-shirt is still procedural.
+   Hoodie and T-shirt are the real KYLZ models (hoodie.glb with a hood up/down
+   toggle, tshirt.glb); the procedural garments below are only a fallback if a
+   model can't load.
    ========================================================================= */
 (function () {
   'use strict';
@@ -26,7 +26,7 @@
       <div class="p3d-hint">${icon('move')} ${L('Drag to rotate · scroll or pinch to zoom', 'اسحب للتدوير · مرّر أو قرّب بإصبعين للتكبير')}</div>
       <div class="p3d-zoom"><button class="icon-btn" data-zoom="in" aria-label="${L('Zoom in', 'تكبير')}">${icon('zoomIn')}</button><button class="icon-btn" data-zoom="out" aria-label="${L('Zoom out', 'تصغير')}">${icon('zoomOut')}</button></div>
       <div class="p3d-cam">
-        <button class="btn btn-ghost" data-hood-toggle hidden></button>
+        <button class="btn btn-ghost" data-hood-toggle style="display:none"></button>
         <button class="btn btn-ghost" data-cam="front">${L('Front', 'أمام')}</button><button class="btn btn-ghost" data-cam="back">${L('Back', 'خلف')}</button>
         <button class="btn btn-ghost" data-cam="left">${L('Left', 'يسار')}</button><button class="btn btn-ghost" data-cam="right">${L('Right', 'يمين')}</button>
         <button class="btn btn-ghost" data-cam="top">${L('Above', 'من الأعلى')}</button>
@@ -169,16 +169,18 @@
   const torso = hoodie.children[0];
   function applyGarment() {
     const tee = st.garment === 'tshirt';
-    // the real model replaces the procedural hoodie; the procedural one is only a fallback if hoodie.glb can't load
-    const real = !tee && modelState === 'ok', proc = !tee && modelState === 'fail';
-    if (typeof model !== 'undefined') {
-      model.visible = real;
-      prints.forEach((p) => { const useConf = real && p.conf; p.m.geometry = useConf ? p.conf : p.geo; p.m.position.copy(useConf ? new THREE.Vector3() : p.pos); p.m.rotation.copy(useConf ? new THREE.Euler() : p.rot); p.m.visible = tee || real || proc; });
-      const hb = $('[data-hood-toggle]'); if (hb) hb.hidden = !real;
+    // the real models replace the procedural garments; the procedural ones are only a fallback if a .glb can't load
+    let M = null, proc = true;
+    if (typeof MODELS !== 'undefined') {
+      M = MODELS[st.garment] || MODELS.hoodie;
+      proc = M.state === 'fail';
+      Object.values(MODELS).forEach((X) => (X.group.visible = X === M && M.state === 'ok'));
+      prints.forEach((p, i) => { const conf = M.state === 'ok' && M.conf ? M.conf[i] : null; p.m.geometry = conf || p.geo; p.m.position.copy(conf ? new THREE.Vector3() : p.pos); p.m.rotation.copy(conf ? new THREE.Euler() : p.rot); p.m.visible = M.state !== 'loading'; });
+      const hb = $('[data-hood-toggle]'); if (hb) hb.style.display = M === MODELS.hoodie && M.state === 'ok' ? '' : 'none';
       applyHood();
     }
-    torso.visible = tee || proc;
-    hoodieOnly.forEach((m) => (m.visible = proc)); teeOnly.forEach((m) => (m.visible = tee));
+    torso.visible = proc;
+    hoodieOnly.forEach((m) => (m.visible = proc && !tee)); teeOnly.forEach((m) => (m.visible = proc && tee));
     $$('[data-garment]').forEach((b) => b.classList.toggle('on', b.dataset.garment === st.garment));
   }
 
@@ -204,10 +206,15 @@
   // The geometry is used exactly as modelled; only the fabric colour comes from the page.
   // Two hood variants live in the file: Hood_off (lying on the back) and Hood_on (up on the head).
   const modelMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.86, metalness: 0, side: THREE.DoubleSide });
-  const model = new THREE.Group(); model.visible = false; hoodie.add(model);
-  const parts = {};
-  let modelState = 'loading';
+  const labelMat = new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
   const MODEL_S = 0.22, MODEL_BOTTOM = -1.04;
+  // print layout per garment: [w, cx, cy] for front, back and the small chest logo
+  const MODELS = {
+    hoodie: { file: 'hoodie.glb', front: [0.5, 0, -0.2], back: [0.62, 0, -0.32], logo: [0.15, 0.2, 0.18] },
+    tshirt: { file: 'tshirt.glb', front: [0.5, 0, -0.12], back: [0.6, 0, -0.2], logo: [0.15, 0.2, 0.2] }
+  };
+  Object.values(MODELS).forEach((M) => { M.group = new THREE.Group(); M.group.visible = false; M.parts = {}; M.state = 'loading'; M.conf = null; hoodie.add(M.group); });
+  const parts = MODELS.hoodie.parts;
   async function loadGLB(src) {
     const res = await fetch(src); if (!res.ok) throw new Error('glb ' + res.status);
     const buf = await res.arrayBuffer(); const dv = new DataView(buf);
@@ -242,7 +249,7 @@
     return out;
   }
   // height map of the garment surface (front = max z, back = min z) so prints follow the real chest/back
-  function surfaceMap(mesh, front) {
+  function surfaceMap(mesh, front, model) {
     const N = 160, X0 = -1.4, X1 = 1.4, Y0 = -1.2, Y1 = 1.6, cw = (X1 - X0) / N, ch = (Y1 - Y0) / N;
     const map = new Float32Array(N * N).fill(NaN);
     const p = mesh.geometry.attributes.position.array, idx = mesh.geometry.index ? mesh.geometry.index.array : null;
@@ -275,21 +282,25 @@
     }
     g.computeVertexNormals(); return g;
   }
-  const prints = [frontPrint, backPrint, chestLogo].map((m) => ({ m, geo: m.geometry, pos: m.position.clone(), rot: m.rotation.clone(), conf: null }));
-  loadGLB('hoodie.glb').then((meshes) => {
-    meshes.forEach((m) => { parts[m.name] = m; model.add(m); });
-    const base = parts.Base || meshes[0];
-    const box = new THREE.Box3().setFromObject(base);
-    const c = box.getCenter(new THREE.Vector3());
-    model.scale.setScalar(MODEL_S);
-    model.position.set(-c.x * MODEL_S, MODEL_BOTTOM - box.min.y * MODEL_S, -c.z * MODEL_S);
-    model.updateMatrix();
-    const fz = surfaceMap(base, true), bz = surfaceMap(base, false);
-    prints[0].conf = conformGeo(0.5, 0.5 * 182 / 150, 0, -0.2, fz, false);
-    prints[1].conf = conformGeo(0.62, 0.62 * 250 / 176, 0, -0.32, bz, true);
-    prints[2].conf = conformGeo(0.15, 0.15 * 48 / 150, 0.2, 0.18, fz, false);
-    modelState = 'ok'; applyGarment(); fitView();
-  }).catch(() => { modelState = 'fail'; applyGarment(); });
+  const prints = [frontPrint, backPrint, chestLogo].map((m) => ({ m, geo: m.geometry, pos: m.position.clone(), rot: m.rotation.clone() }));
+  Object.entries(MODELS).forEach(([id, M]) => {
+    loadGLB(M.file).then((meshes) => {
+      const model = M.group;
+      meshes.forEach((m) => { if (/patch|label/i.test(m.material.name || '') || meshes.length > 1 && m.geometry.attributes.position.count < 40) m.material = labelMat; M.parts[m.name] = m; model.add(m); });
+      // the body is the biggest piece; it is what the model is placed by and what prints are fitted to
+      const base = M.parts.Base || meshes.reduce((x, y) => (y.geometry.attributes.position.count > x.geometry.attributes.position.count ? y : x));
+      base.geometry.computeBoundingBox();
+      const box = base.geometry.boundingBox.clone(), c = box.getCenter(new THREE.Vector3());
+      model.scale.setScalar(MODEL_S);
+      model.position.set(-c.x * MODEL_S, MODEL_BOTTOM - box.min.y * MODEL_S, -c.z * MODEL_S);
+      model.updateMatrix();
+      const fz = surfaceMap(base, true, model), bz = surfaceMap(base, false, model);
+      M.conf = [conformGeo(M.front[0], M.front[0] * 182 / 150, M.front[1], M.front[2], fz, false),
+        conformGeo(M.back[0], M.back[0] * 250 / 176, M.back[1], M.back[2], bz, true),
+        conformGeo(M.logo[0], M.logo[0] * 48 / 150, M.logo[1], M.logo[2], fz, false)];
+      M.state = 'ok'; applyGarment(); fitView();
+    }).catch(() => { M.state = 'fail'; applyGarment(); });
+  });
   function applyHood() {
     const up = st.hood === 'up';
     if (parts.Hood_on) parts.Hood_on.visible = up;
@@ -350,7 +361,7 @@
   // ---------- controls ----------
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
   function fitView() {
-    if (!model.visible) return;
+    if (!Object.values(MODELS).some((M) => M.group.visible)) return;
     const need = 1.45 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
     if (st.tDist < need) st.tDist = Math.min(8, need);
   }
