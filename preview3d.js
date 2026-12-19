@@ -1,7 +1,8 @@
 /* =========================================================================
    KYLZ WEAR — 3D hoodie preview (Three.js r149, no external model needed)
-   A procedural hoodie is built from simple geometry. To use a real .glb model
-   later, load it with GLTFLoader and apply the same textures to its materials.
+   The hoodie is the real KYLZ model (hoodie.glb, with a hood up/down toggle);
+   the procedural hoodie below is only a fallback if the model can't load.
+   The T-shirt is still procedural.
    ========================================================================= */
 (function () {
   'use strict';
@@ -16,7 +17,7 @@
     color: K.qs('color') || (fromStudio && studio ? studio.color : product ? product.colors[0] : 'black'),
     garment: ['hoodie', 'tshirt'].includes(K.qs('type')) ? K.qs('type') : (fromStudio && studio ? studio.garment || 'hoodie' : product ? product.productType : 'hoodie'),
     source: fromStudio && studio ? 'studio' : product && product.print ? 'product' : 'text',
-    text: 'KYLZ', auto: true, yaw: 0, pitch: 0.05, tYaw: 0, tPitch: 0.05, dist: 5.2, tDist: 5.2, light: 'studio'
+    text: 'KYLZ', auto: true, yaw: 0, pitch: 0.05, tYaw: 0, tPitch: 0.05, dist: 5.2, tDist: 5.2, light: 'studio', hood: 'down'
   };
 
   const root = document.getElementById('page');
@@ -25,6 +26,7 @@
       <div class="p3d-hint">${icon('move')} ${L('Drag to rotate · scroll or pinch to zoom', 'اسحب للتدوير · مرّر أو قرّب بإصبعين للتكبير')}</div>
       <div class="p3d-zoom"><button class="icon-btn" data-zoom="in" aria-label="${L('Zoom in', 'تكبير')}">${icon('zoomIn')}</button><button class="icon-btn" data-zoom="out" aria-label="${L('Zoom out', 'تصغير')}">${icon('zoomOut')}</button></div>
       <div class="p3d-cam">
+        <button class="btn btn-ghost" data-hood-toggle hidden></button>
         <button class="btn btn-ghost" data-cam="front">${L('Front', 'أمام')}</button><button class="btn btn-ghost" data-cam="back">${L('Back', 'خلف')}</button>
         <button class="btn btn-ghost" data-cam="left">${L('Left', 'يسار')}</button><button class="btn btn-ghost" data-cam="right">${L('Right', 'يمين')}</button>
         <button class="btn btn-ghost" data-cam="top">${L('Above', 'من الأعلى')}</button>
@@ -164,9 +166,19 @@
   teeOnly.push(collar, collarHole);
   const teeHem = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.04, 0.58), trimMat); teeHem.position.set(0, -0.99, 0); teeOnly.push(teeHem);
   teeOnly.forEach((m) => hoodie.add(m));
+  const torso = hoodie.children[0];
   function applyGarment() {
     const tee = st.garment === 'tshirt';
-    hoodieOnly.forEach((m) => (m.visible = !tee)); teeOnly.forEach((m) => (m.visible = tee));
+    // the real model replaces the procedural hoodie; the procedural one is only a fallback if hoodie.glb can't load
+    const real = !tee && modelState === 'ok', proc = !tee && modelState === 'fail';
+    if (typeof model !== 'undefined') {
+      model.visible = real;
+      prints.forEach((p) => { const useConf = real && p.conf; p.m.geometry = useConf ? p.conf : p.geo; p.m.position.copy(useConf ? new THREE.Vector3() : p.pos); p.m.rotation.copy(useConf ? new THREE.Euler() : p.rot); p.m.visible = tee || real || proc; });
+      const hb = $('[data-hood-toggle]'); if (hb) hb.hidden = !real;
+      applyHood();
+    }
+    torso.visible = tee || proc;
+    hoodieOnly.forEach((m) => (m.visible = proc)); teeOnly.forEach((m) => (m.visible = tee));
     $$('[data-garment]').forEach((b) => b.classList.toggle('on', b.dataset.garment === st.garment));
   }
 
@@ -187,6 +199,104 @@
   const sc = document.createElement('canvas'); sc.width = sc.height = 128; const sg = sc.getContext('2d'); const grd = sg.createRadialGradient(64, 64, 4, 64, 64, 64); grd.addColorStop(0, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,0)'); sg.fillStyle = grd; sg.fillRect(0, 0, 128, 128);
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc), transparent: true, depthWrite: false })); shadow.rotation.x = -Math.PI / 2; shadow.position.y = -1.18; scene.add(shadow);
   hoodie.position.y = 0.05;
+
+  // ---------- real hoodie model (hoodie.glb, exported from the KYLZ 3D files) ----------
+  // The geometry is used exactly as modelled; only the fabric colour comes from the page.
+  // Two hood variants live in the file: Hood_off (lying on the back) and Hood_on (up on the head).
+  const modelMat = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.86, metalness: 0, side: THREE.DoubleSide });
+  const model = new THREE.Group(); model.visible = false; hoodie.add(model);
+  const parts = {};
+  let modelState = 'loading';
+  const MODEL_S = 0.22, MODEL_BOTTOM = -1.04;
+  async function loadGLB(src) {
+    const res = await fetch(src); if (!res.ok) throw new Error('glb ' + res.status);
+    const buf = await res.arrayBuffer(); const dv = new DataView(buf);
+    if (dv.getUint32(0, true) !== 0x46546C67) throw new Error('not a glb');
+    const jl = dv.getUint32(12, true);
+    const json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+    const bin = 20 + jl + 8;
+    const acc = (i) => {
+      const a = json.accessors[i], bv = json.bufferViews[a.bufferView];
+      const C = { 5126: Float32Array, 5125: Uint32Array, 5123: Uint16Array }[a.componentType];
+      const n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }[a.type];
+      const off = bin + (bv.byteOffset || 0) + (a.byteOffset || 0);
+      return { arr: new C(buf.slice(off, off + a.count * n * C.BYTES_PER_ELEMENT)), n };
+    };
+    const out = [];
+    (json.nodes || []).forEach((node) => {
+      if (node.mesh == null) return;
+      json.meshes[node.mesh].primitives.forEach((pr) => {
+        const g = new THREE.BufferGeometry();
+        const pos = acc(pr.attributes.POSITION); g.setAttribute('position', new THREE.BufferAttribute(pos.arr, 3));
+        if (pr.attributes.NORMAL != null) g.setAttribute('normal', new THREE.BufferAttribute(acc(pr.attributes.NORMAL).arr, 3));
+        if (pr.attributes.TEXCOORD_0 != null) g.setAttribute('uv', new THREE.BufferAttribute(acc(pr.attributes.TEXCOORD_0).arr, 2));
+        if (pr.indices != null) g.setIndex(new THREE.BufferAttribute(acc(pr.indices).arr, 1));
+        if (!g.attributes.normal) g.computeVertexNormals();
+        const m = new THREE.Mesh(g, modelMat); m.name = node.name || '';
+        if (node.translation) m.position.fromArray(node.translation);
+        if (node.rotation) m.quaternion.fromArray(node.rotation);
+        if (node.scale) m.scale.fromArray(node.scale);
+        out.push(m);
+      });
+    });
+    return out;
+  }
+  // height map of the garment surface (front = max z, back = min z) so prints follow the real chest/back
+  function surfaceMap(mesh, front) {
+    const N = 160, X0 = -1.4, X1 = 1.4, Y0 = -1.2, Y1 = 1.6, cw = (X1 - X0) / N, ch = (Y1 - Y0) / N;
+    const map = new Float32Array(N * N).fill(NaN);
+    const p = mesh.geometry.attributes.position.array, idx = mesh.geometry.index ? mesh.geometry.index.array : null;
+    const tri = idx ? idx.length / 3 : p.length / 9, v = [0, 0, 0].map(() => new THREE.Vector3());
+    mesh.updateMatrix(); const mx = new THREE.Matrix4().multiplyMatrices(model.matrix, mesh.matrix);
+    for (let t = 0; t < tri; t++) {
+      for (let k = 0; k < 3; k++) { const i = idx ? idx[t * 3 + k] : t * 3 + k; v[k].set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).applyMatrix4(mx); }
+      const [a, b, c] = v; const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(d) < 1e-12) continue;
+      const i0 = Math.max(0, Math.floor((Math.min(a.x, b.x, c.x) - X0) / cw)), i1 = Math.min(N - 1, Math.ceil((Math.max(a.x, b.x, c.x) - X0) / cw));
+      const j0 = Math.max(0, Math.floor((Math.min(a.y, b.y, c.y) - Y0) / ch)), j1 = Math.min(N - 1, Math.ceil((Math.max(a.y, b.y, c.y) - Y0) / ch));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = X0 + (i + 0.5) * cw, y = Y0 + (j + 0.5) * ch;
+        const w1 = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / d, w2 = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / d, w3 = 1 - w1 - w2;
+        if (w1 < -1e-4 || w2 < -1e-4 || w3 < -1e-4) continue;
+        const z = w1 * a.z + w2 * b.z + w3 * c.z, o = j * N + i;
+        if (isNaN(map[o]) || (front ? z > map[o] : z < map[o])) map[o] = z;
+      }
+    }
+    // soften seams/drawstrings so the print lies smoothly on the fabric
+    for (let pass = 0; pass < 3; pass++) { const src = map.slice(); for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { let s = 0, n = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const z = src[(j + dj) * N + i + di]; if (!isNaN(z)) { s += z; n++; } } if (n && !isNaN(src[j * N + i])) map[j * N + i] = s / n; } }
+    return (x, y) => { const i = Math.min(N - 1, Math.max(0, Math.floor((x - X0) / cw))), j = Math.min(N - 1, Math.max(0, Math.floor((y - Y0) / ch))); return map[j * N + i]; };
+  }
+  // a print plane bent onto the garment surface; back prints are mirrored so they read correctly from behind
+  function conformGeo(w, h, cx, cy, sample, back) {
+    const g = new THREE.PlaneGeometry(w, h, 24, 24), p = g.attributes.position;
+    const zc = sample(cx, cy);
+    for (let i = 0; i < p.count; i++) {
+      const x = (back ? -p.getX(i) : p.getX(i)) + cx, y = p.getY(i) + cy;
+      const z = sample(x, y); p.setXYZ(i, x, y, (isNaN(z) ? zc : z) + (back ? -0.008 : 0.008));
+    }
+    g.computeVertexNormals(); return g;
+  }
+  const prints = [frontPrint, backPrint, chestLogo].map((m) => ({ m, geo: m.geometry, pos: m.position.clone(), rot: m.rotation.clone(), conf: null }));
+  loadGLB('hoodie.glb').then((meshes) => {
+    meshes.forEach((m) => { parts[m.name] = m; model.add(m); });
+    const base = parts.Base || meshes[0];
+    const box = new THREE.Box3().setFromObject(base);
+    const c = box.getCenter(new THREE.Vector3());
+    model.scale.setScalar(MODEL_S);
+    model.position.set(-c.x * MODEL_S, MODEL_BOTTOM - box.min.y * MODEL_S, -c.z * MODEL_S);
+    model.updateMatrix();
+    const fz = surfaceMap(base, true), bz = surfaceMap(base, false);
+    prints[0].conf = conformGeo(0.5, 0.5 * 182 / 150, 0, -0.2, fz, false);
+    prints[1].conf = conformGeo(0.62, 0.62 * 250 / 176, 0, -0.32, bz, true);
+    prints[2].conf = conformGeo(0.15, 0.15 * 48 / 150, 0.2, 0.18, fz, false);
+    modelState = 'ok'; applyGarment(); fitView();
+  }).catch(() => { modelState = 'fail'; applyGarment(); });
+  function applyHood() {
+    const up = st.hood === 'up';
+    if (parts.Hood_on) parts.Hood_on.visible = up;
+    if (parts.Hood_off) parts.Hood_off.visible = !up;
+    const b = $('[data-hood-toggle]');
+    if (b) { b.textContent = up ? L('Hood: up', 'الكابيشن: على الراس') : L('Hood: down', 'الكابيشن: نازل'); b.classList.toggle('on', up); }
+  }
 
   // ---------- textures ----------
   const loader = new THREE.TextureLoader();
@@ -226,7 +336,7 @@
     // true pure black for the 3D preview specifically (the real catalogue swatch is a soft near-black
     // so printed fabric still shows some texture, but this viewer should read as deep #000 like the reference)
     const hex = st.color === 'black' ? '#000000' : S.colorById(st.color).hex;
-    fabricMat.color.set(hex).convertSRGBToLinear(); sleeveMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(hex === '#000000' ? '#000000' : K.shade(hex, -0.18)).convertSRGBToLinear();
+    fabricMat.color.set(hex).convertSRGBToLinear(); modelMat.color.set(hex).convertSRGBToLinear(); sleeveMat.color.set(hex).convertSRGBToLinear(); trimMat.color.set(hex === '#000000' ? '#000000' : K.shade(hex, -0.18)).convertSRGBToLinear();
     setPrint(chestLogo, chestLogoTexture(hex));
     $$('[data-c]').forEach((b) => b.classList.toggle('on', b.dataset.c === st.color));
     const back = $('[data-back]'); if (back && back.href.includes('custom-studio')) back.href = url('custom-studio.html?color=' + encodeURIComponent(st.color) + '&type=' + st.garment);
@@ -239,7 +349,12 @@
 
   // ---------- controls ----------
   function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
-  window.addEventListener('resize', resize);
+  function fitView() {
+    if (!model.visible) return;
+    const need = 1.45 / (Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.aspect);
+    if (st.tDist < need) st.tDist = Math.min(8, need);
+  }
+  window.addEventListener('resize', () => { resize(); fitView(); });
   let drag = null; const pointers = new Map(); let pinch0 = 0;
   const cnv = renderer.domElement;
   cnv.addEventListener('pointerdown', (e) => { cnv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, e); drag = { x: e.clientX, y: e.clientY }; setAuto(false); });
@@ -251,15 +366,16 @@
   const up = (e) => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = 0; if (!pointers.size) drag = null; };
   cnv.addEventListener('pointerup', up); cnv.addEventListener('pointercancel', up);
   cnv.addEventListener('wheel', (e) => { e.preventDefault(); st.tDist = clampDist(st.tDist + e.deltaY * 0.004); }, { passive: false });
-  const clampDist = (d) => Math.max(2.4, Math.min(8, d));
+  const clampDist = (d) => Math.max(2.4, Math.min(9, d));
   function setAuto(on) { st.auto = on; const b = $('[data-auto]'); b.innerHTML = `${icon(on ? 'pause' : 'play')} <span>${L('Auto-rotate', 'تدوير تلقائي')}</span>`; b.classList.toggle('on', on); }
   const nearest = (target) => { const full = Math.PI * 2; let t = target; while (t - st.tYaw > Math.PI) t -= full; while (t - st.tYaw < -Math.PI) t += full; return t; };
 
   root.addEventListener('click', (e) => {
     const gm = e.target.closest('[data-garment]'); if (gm) { st.garment = gm.dataset.garment; applyGarment(); applyDesign(); const bk = $('[data-back]'); if (bk && bk.href.includes('custom-studio')) bk.href = url('custom-studio.html?color=' + encodeURIComponent(st.color) + '&type=' + st.garment); }
     const c = e.target.closest('[data-c]'); if (c) { st.color = c.dataset.c; applyColor(); if (st.source === 'text' || st.source === 'product') applyDesign(); }
-    const cam = e.target.closest('[data-cam]'); if (cam) { setAuto(false); const v = cam.dataset.cam; const map = { front: [0, 0.05], back: [Math.PI, 0.05], left: [Math.PI / 2, 0.05], right: [-Math.PI / 2, 0.05], top: [st.tYaw, 0.85], reset: [0, 0.05] }; st.tYaw = v === 'top' ? st.tYaw : nearest(map[v][0]); st.tPitch = map[v][1]; if (v === 'reset') st.tDist = 5.9; }
+    const cam = e.target.closest('[data-cam]'); if (cam) { setAuto(false); const v = cam.dataset.cam; const map = { front: [0, 0.05], back: [Math.PI, 0.05], left: [Math.PI / 2, 0.05], right: [-Math.PI / 2, 0.05], top: [st.tYaw, 0.85], reset: [0, 0.05] }; st.tYaw = v === 'top' ? st.tYaw : nearest(map[v][0]); st.tPitch = map[v][1]; if (v === 'reset') { st.tDist = 5.9; fitView(); } }
     if (e.target.closest('[data-auto]')) setAuto(!st.auto);
+    if (e.target.closest('[data-hood-toggle]')) { st.hood = st.hood === 'up' ? 'down' : 'up'; applyHood(); }
     const z = e.target.closest('[data-zoom]'); if (z) st.tDist = clampDist(st.tDist + (z.dataset.zoom === 'in' ? -0.6 : 0.6));
     const l = e.target.closest('[data-light]'); if (l) { st.light = l.dataset.light; applyLight(); }
     if (e.target.closest('[data-shot]')) { renderer.render(scene, camera); const a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png'); a.download = 'kylz-3d-preview.png'; a.click(); K.toast(L('Screenshot saved', 'تم حفظ اللقطة')); }
