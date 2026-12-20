@@ -433,10 +433,11 @@
   function to3D(e) {
     e && e.preventDefault();
     st.sides[st.side] = serialize();
-    sidePrintFile('front', (front) => sidePrintFile('back', (back) => {
-      try { S.storage.set('kylz_studio_preview', JSON.stringify({ color: st.color, garment: st.garment, front, back, at: S.now() })); } catch (err) { /* preview only */ }
+    chain(sidePrintFile, SIDES).then((f) => {
+      try { S.storage.set('kylz_studio_preview', JSON.stringify({ color: st.color, garment: st.garment, front: f.front, back: f.back, left: f.left, right: f.right, at: S.now() })); }
+      catch (err) { try { S.storage.set('kylz_studio_preview', JSON.stringify({ color: st.color, garment: st.garment, front: f.front, back: f.back, at: S.now() })); } catch (e2) { /* preview only */ } }
       location.href = url('3d-preview.html?from=studio');
-    }));
+    });
   }
 
   function addToCart() {

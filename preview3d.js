@@ -47,7 +47,7 @@
           <input type="file" accept="image/*" data-file class="input" style="padding:10px;height:auto">
           <label class="check"><input type="radio" name="src" value="none"> ${L('Plain (no design)', 'بدون تصميم')}</label>
         </div></div>
-      ${studio ? `<div><h4>${L('Print files from studio', 'ملفات الطباعة من الاستوديو')}</h4><div class="tex-thumbs"><div style="background-image:url('${studio.front || ''}')">${L('Front', 'أمام')}</div><div style="background-image:url('${studio.back || ''}')">${L('Back', 'خلف')}</div></div></div>` : ''}
+      ${studio ? `<div><h4>${L('Print files from studio', 'ملفات الطباعة من الاستوديو')}</h4><div class="tex-thumbs"><div style="background-image:url('${studio.front || ''}')">${L('Front', 'أمام')}</div><div style="background-image:url('${studio.back || ''}')">${L('Back', 'خلف')}</div>${studio.left ? `<div style="background-image:url('${studio.left}')">${K.sideName('left')}</div>` : ''}${studio.right ? `<div style="background-image:url('${studio.right}')">${K.sideName('right')}</div>` : ''}</div></div>` : ''}
       <div><h4>${L('Lighting', 'الإضاءة')}</h4><div class="chips"><button class="chip on" data-light="studio">${L('Studio', 'استوديو')}</button><button class="chip" data-light="day">${L('Daylight', 'نهار')}</button><button class="chip" data-light="night">${L('Night', 'ليل')}</button></div></div>
       <div class="stack" style="gap:8px">
         <button class="btn btn-ghost btn-block" data-shot>${icon('download')} ${L('Save screenshot', 'حفظ لقطة')}</button>
@@ -175,7 +175,7 @@
       M = MODELS[st.garment] || MODELS.hoodie;
       proc = M.state === 'fail';
       Object.values(MODELS).forEach((X) => (X.group.visible = X === M && M.state === 'ok'));
-      prints.forEach((p, i) => { const conf = M.state === 'ok' && M.conf ? M.conf[i] : null; p.m.geometry = conf || p.geo; p.m.position.copy(conf ? new THREE.Vector3() : p.pos); p.m.rotation.copy(conf ? new THREE.Euler() : p.rot); p.m.visible = M.state !== 'loading'; });
+      prints.forEach((p, i) => { const conf = M.state === 'ok' && M.conf ? M.conf[i] : null; p.m.geometry = conf || p.geo; p.m.position.copy(conf ? new THREE.Vector3() : p.pos); p.m.rotation.copy(conf ? new THREE.Euler() : p.rot); p.m.visible = M.state !== 'loading' && (!p.sleeve || !!conf); });
       const hb = $('[data-hood-toggle]'); if (hb) hb.style.display = M === MODELS.hoodie && M.state === 'ok' ? '' : 'none';
       applyHood();
     }
@@ -196,6 +196,9 @@
   const pf = fitDecal('hoodie', 'front', 0.62, 0, 0.2), pb = fitDecal('hoodie', 'back', 0.72, 0, 0.06);
   const frontPrint = new THREE.Mesh(new THREE.PlaneGeometry(pf.w, pf.h), printMat('front')); frontPrint.position.set(pf.cx, pf.cy, FRONT_Z + 0.004); hoodie.add(frontPrint);
   const backPrint = new THREE.Mesh(new THREE.PlaneGeometry(pb.w, pb.h), printMat('back')); backPrint.position.set(pb.cx, pb.cy, -FRONT_Z - 0.004); backPrint.rotation.y = Math.PI; hoodie.add(backPrint);
+  // sleeve prints (studio's left/right sleeve sides); they are fitted to the real models' sleeves once those load
+  const leftPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.001, 0.001), printMat('left')); leftPrint.visible = false; hoodie.add(leftPrint);
+  const rightPrint = new THREE.Mesh(new THREE.PlaneGeometry(0.001, 0.001), printMat('right')); rightPrint.visible = false; hoodie.add(rightPrint);
   // small permanent brand mark at the wearer's left chest (viewer's right), independent of the customer's own print
   const chestLogoMat = new THREE.MeshStandardMaterial({ transparent: true, roughness: 0.85, metalness: 0, polygonOffset: true, polygonOffsetFactor: -4, depthWrite: false });
   const chestLogo = new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.17 * 48 / 150), chestLogoMat); chestLogo.position.set(0.17, 0.42, FRONT_Z + 0.004); hoodie.add(chestLogo);
@@ -290,7 +293,58 @@
     }
     g.computeVertexNormals(); return g;
   }
-  const prints = [frontPrint, backPrint, chestLogo].map((m) => ({ m, geo: m.geometry, pos: m.position.clone(), rot: m.rotation.clone() }));
+  /* A sleeve print lies on the outer side of the sleeve, from the shoulder seam to the cuff, like the studio's sleeve view.
+     The sleeve's direction comes from the model itself (the arm vertices' main axis), so it works for both garments.
+     side: +1 = wearer's left sleeve (+x), -1 = wearer's right sleeve (-x). aspect = print width / height. */
+  function sleeveGeo(base, model, side, aspect) {
+    const p = base.geometry.attributes.position.array, n = p.length / 3;
+    base.updateMatrix(); const mx = new THREE.Matrix4().multiplyMatrices(model.matrix, base.matrix);
+    let y0 = Infinity, y1 = -Infinity; for (let i = 0; i < n; i++) { y0 = Math.min(y0, p[i * 3 + 1]); y1 = Math.max(y1, p[i * 3 + 1]); }
+    let xs = 0; for (let i = 0; i < n; i++) if (p[i * 3 + 1] < y0 + 0.1 * (y1 - y0)) xs = Math.max(xs, Math.abs(p[i * 3])); // half-width of the body at the hem
+    const pts = []; const v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) if (side * p[i * 3] > xs * 1.05 + 0.1) pts.push(v.set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).applyMatrix4(mx).clone());
+    if (pts.length < 20) return null;
+    const m = pts.reduce((a, q) => a.add(q), new THREE.Vector3()).divideScalar(pts.length);
+    let sxx = 0, sxy = 0, syy = 0; pts.forEach((q) => { const dx = q.x - m.x, dy = q.y - m.y; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; });
+    const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy); const ax = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
+    if (side * ax.x < 0) ax.negate();                                                   // points from the shoulder to the cuff
+    let t0 = Infinity, t1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    pts.forEach((q) => { const t = (q.x - m.x) * ax.x + (q.y - m.y) * ax.y; t0 = Math.min(t0, t); t1 = Math.max(t1, t); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); });
+    const up = ax.clone().negate(), out = new THREE.Vector3(-ax.y, ax.x, 0); if (out.y < 0) out.negate(); // image top = shoulder, facing out of the arm
+    const right = new THREE.Vector3().crossVectors(up, out);
+    const o = m.clone().addScaledVector(ax, (t0 + t1) / 2); o.z = (z0 + z1) / 2;
+    const F = new THREE.Matrix4().makeBasis(right, up, out).setPosition(o), toL = F.clone().invert();
+    let H = (t1 - t0) * 0.94, W = H * aspect; const maxW = (z1 - z0) * 0.8; if (W > maxW) { H *= maxW / W; W = maxW; }
+    // height of the sleeve surface over the print rectangle, measured outwards from the arm
+    const NX = 40, NY = 120, map = new Float32Array(NX * NY).fill(NaN), cw = W / NX, ch = H / NY, X0 = -W / 2, Y0 = -H / 2;
+    const idx = base.geometry.index ? base.geometry.index.array : null, tri = idx ? idx.length / 3 : n / 3, T = [0, 1, 2].map(() => new THREE.Vector3());
+    const M2 = new THREE.Matrix4().multiplyMatrices(toL, mx);
+    for (let t = 0; t < tri; t++) {
+      for (let k = 0; k < 3; k++) { const i = idx ? idx[t * 3 + k] : t * 3 + k; T[k].set(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).applyMatrix4(M2); }
+      const [a, b, c] = T; const d = (b.y - c.y) * (a.x - c.x) + (c.x - b.x) * (a.y - c.y); if (Math.abs(d) < 1e-12) continue;
+      const i0 = Math.max(0, Math.floor((Math.min(a.x, b.x, c.x) - X0) / cw)), i1 = Math.min(NX - 1, Math.ceil((Math.max(a.x, b.x, c.x) - X0) / cw));
+      const j0 = Math.max(0, Math.floor((Math.min(a.y, b.y, c.y) - Y0) / ch)), j1 = Math.min(NY - 1, Math.ceil((Math.max(a.y, b.y, c.y) - Y0) / ch));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = X0 + (i + 0.5) * cw, y = Y0 + (j + 0.5) * ch;
+        const w1 = ((b.y - c.y) * (x - c.x) + (c.x - b.x) * (y - c.y)) / d, w2 = ((c.y - a.y) * (x - c.x) + (a.x - c.x) * (y - c.y)) / d, w3 = 1 - w1 - w2;
+        if (w1 < -1e-4 || w2 < -1e-4 || w3 < -1e-4) continue;
+        const z = w1 * a.z + w2 * b.z + w3 * c.z, q = j * NX + i; if (isNaN(map[q]) || z > map[q]) map[q] = z;
+      }
+    }
+    for (let pass = 0; pass < 2; pass++) { const src = map.slice(); for (let j = 1; j < NY - 1; j++) for (let i = 1; i < NX - 1; i++) { let s0 = 0, c0 = 0; for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) { const z = src[(j + dj) * NX + i + di]; if (!isNaN(z)) { s0 += z; c0++; } } if (c0 && !isNaN(src[j * NX + i])) map[j * NX + i] = s0 / c0; } }
+    const g = new THREE.PlaneGeometry(W, H, 16, 48), pp = g.attributes.position, drop = (z1 - z0) * 0.3;
+    const rowTop = (y) => { const j = Math.min(NY - 1, Math.max(0, Math.floor((y - Y0) / ch))); let mz = -Infinity; for (let i = 0; i < NX; i++) if (map[j * NX + i] > mz) mz = map[j * NX + i]; return mz; };
+    for (let i = 0; i < pp.count; i++) {
+      const x = pp.getX(i), y = pp.getY(i);
+      const ii = Math.min(NX - 1, Math.max(0, Math.floor((x - X0) / cw))), jj = Math.min(NY - 1, Math.max(0, Math.floor((y - Y0) / ch)));
+      const top = rowTop(y); let z = map[jj * NX + ii];
+      if (!isFinite(top)) z = 0; else if (isNaN(z) || z < top - drop) z = top - drop;  // keep the print on the sleeve, never down on the body
+      pp.setZ(i, z + 0.006);
+    }
+    g.applyMatrix4(F); g.computeVertexNormals(); return g;
+  }
+  window.KYLZ_SLEEVE_GEO = sleeveGeo; // used by the offline geometry check
+  const prints = [frontPrint, backPrint, chestLogo, leftPrint, rightPrint].map((m, i) => ({ m, sleeve: i > 2, geo: m.geometry, pos: m.position.clone(), rot: m.rotation.clone() }));
   Object.entries(MODELS).forEach(([id, M]) => {
     loadGLB(M.file).then((meshes) => {
       const model = M.group;
@@ -307,6 +361,8 @@
       M.conf = [conformGeo(df.w, df.h, df.cx, df.cy, fz, false),
         conformGeo(db.w, db.h, db.cx, db.cy, bz, true),
         conformGeo(M.logo[0], M.logo[0] * 48 / 150, M.logo[1], M.logo[2], fz, false)];
+      const sa = K.printAreas(id).left;
+      M.conf.push(sleeveGeo(base, model, 1, sa.w / sa.h), sleeveGeo(base, model, -1, sa.w / sa.h));
       M.state = 'ok'; applyGarment(); fitView();
     }).catch(() => { M.state = 'fail'; applyGarment(); });
   });
@@ -346,6 +402,7 @@
   let uploaded = null;
   async function applyDesign() {
     const hex = S.colorById(st.color).hex;
+    setPrint(leftPrint, st.source === 'studio' && studio ? studio.left : null); setPrint(rightPrint, st.source === 'studio' && studio ? studio.right : null);
     if (st.source === 'studio' && studio) { setPrint(frontPrint, studio.front); setPrint(backPrint, studio.back); }
     else if (st.source === 'product' && product) { setPrint(frontPrint, await productPrint(product, hex)); setPrint(backPrint, null); }
     else if (st.source === 'text') { setPrint(frontPrint, textPrint(st.text || ' ', hex)); setPrint(backPrint, null); }
